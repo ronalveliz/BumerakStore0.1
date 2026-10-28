@@ -3,7 +3,7 @@ spring:
     name: backend
 
   datasource:
-    # Recuerda que debes tener creada la base de datos 'marketplace_db' en tu MySQL
+    # Recuerda que debes tener creada la base de datos 'bumerak_db' en tu MySQL
     url: jdbc:mysql://localhost:3306/bumerak_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
     username: root      # <--- CAMBIA ESTO si tu usuario de MySQL es distinto
     password: admin      # <--- CAMBIA ESTO si tu contraseña de MySQL es distinta
