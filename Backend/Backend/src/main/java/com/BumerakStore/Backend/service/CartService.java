@@ -25,6 +25,7 @@ public class CartService {
     private final StoreAccessService accessService;
     private final CartMapper cartMapper;
 
+    @Transactional(readOnly = true)
     public CartResponse getCart() {
         User user = accessService.getCurrentUser();
         ShoppingCart cart = cartRepository.findByUserId(user.getId())
