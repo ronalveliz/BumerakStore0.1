@@ -1,7 +1,9 @@
 package com.BumerakStore.Backend.controller;
 
+import com.BumerakStore.Backend.dto.request.GuestOrderRequest;
 import com.BumerakStore.Backend.dto.response.OrderResponse;
 import com.BumerakStore.Backend.service.OrderService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +21,11 @@ public class OrderController {
     @PostMapping
     public ResponseEntity<OrderResponse> createOrder() {
         return ResponseEntity.status(HttpStatus.CREATED).body(orderService.createOrderFromCart());
+    }
+
+    @PostMapping("/guest")
+    public ResponseEntity<OrderResponse> createGuestOrder(@Valid @RequestBody GuestOrderRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(orderService.createGuestOrder(request));
     }
 
     @GetMapping("/my-orders")

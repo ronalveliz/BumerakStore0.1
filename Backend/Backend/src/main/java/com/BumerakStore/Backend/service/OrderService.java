@@ -2,12 +2,15 @@ package com.BumerakStore.Backend.service;
 
 import com.BumerakStore.Backend.domain.entity.*;
 import com.BumerakStore.Backend.domain.enums.OrderStatus;
+import com.BumerakStore.Backend.dto.request.GuestOrderRequest;
 import com.BumerakStore.Backend.dto.response.OrderResponse;
 import com.BumerakStore.Backend.exception.BusinessException;
 import com.BumerakStore.Backend.exception.ResourceNotFoundException;
 import com.BumerakStore.Backend.mapper.OrderMapper;
 import com.BumerakStore.Backend.repository.OrderRepository;
+import com.BumerakStore.Backend.repository.ProductRepository;
 import com.BumerakStore.Backend.repository.ShoppingCartRepository;
+import com.BumerakStore.Backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +28,7 @@ public class OrderService {
     private final ShoppingCartRepository cartRepository;
     private final StoreAccessService accessService;
     private final OrderMapper orderMapper;
+    private final ProductRepository productRepository;
 
     /**
      * Crea un pedido a partir del carrito del usuario logueado.
@@ -97,5 +101,57 @@ public class OrderService {
         User user = accessService.getCurrentUser();
         return orderRepository.findByUserId(user.getId())
                 .stream().map(orderMapper::toResponse).toList();
+    }
+    /**
+     * Procesa un pedido de un invitado (no registrado).
+     * No usa el carrito de la BD, sino que recibe los items en el request.
+     */
+    @Transactional
+    public OrderResponse createGuestOrder(GuestOrderRequest request) {
+        Store store = accessService.getStore(request.storeId());
+
+        Order order = new Order();
+        order.setGuestEmail(request.guestEmail());
+        order.setStore(store);
+        order.setStatus(OrderStatus.PENDING);
+        order.setCreatedAt(LocalDateTime.now());
+        order.setItems(new ArrayList<>());
+
+        BigDecimal total = BigDecimal.ZERO;
+
+        for (GuestOrderRequest.GuestOrderItem itemRequest : request.items()) {
+            Product product = productRepository.findById(itemRequest.productId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado: " + itemRequest.productId()));
+
+            // Validar que el producto sea de la tienda del pedido
+            if (!product.getStore().getId().equals(store.getId())) {
+                throw new BusinessException("El producto " + product.getName() + " no pertenece a esta tienda");
+            }
+
+            if (product.getStock() < itemRequest.cantidad()) {
+                throw new BusinessException("Stock insuficiente para: " + product.getName());
+            }
+
+            // Descontar stock
+            product.setStock(product.getStock() - itemRequest.cantidad());
+
+            BigDecimal subtotal = product.getPrecio().multiply(BigDecimal.valueOf(itemRequest.cantidad()));
+            total = total.add(subtotal);
+
+            OrderItem orderItem = OrderItem.builder()
+                    .order(order)
+                    .product(product)
+                    .store(store)
+                    .cantidad(itemRequest.cantidad())
+                    .unitPrice(product.getPrecio()) // Snapshot
+                    .subtotal(subtotal)
+                    .build();
+
+            order.getItems().add(orderItem);
+        }
+
+        order.setTotal(total);
+        Order savedOrder = orderRepository.save(order);
+        return orderMapper.toResponse(savedOrder);
     }
 }

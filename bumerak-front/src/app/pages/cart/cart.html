@@ -1,0 +1,35 @@
+<nav class="navbar">
+  <h1>Bumerak Store</h1>
+  <a routerLink="/catalog">Volver al Catálogo</a>
+</nav>
+
+<div class="cart-container">
+  <h2>Tu Carrito</h2>
+  
+  @if (cart && cart.items.length > 0) {
+    <div class="cart-items">
+      @for (item of cart.items; track item.id) {
+        <div class="cart-item">
+          <div class="item-info">
+            <h3>{{ item.productName }}</h3>
+            <p>Cantidad: {{ item.cantidad }}</p>
+            <p>Precio unitario: {{ item.precio | currency:'EUR' }}</p>
+          </div>
+          <div class="item-subtotal">
+            {{ item.subtotal | currency:'EUR' }}
+          </div>
+        </div>
+      }
+    </div>
+    
+    <div class="cart-summary">
+      <h3>Total: <span>{{ cart.total | currency:'EUR' }}</span></h3>
+      <button class="checkout-btn" (click)="checkout()">Finalizar Compra</button>
+    </div>
+  } @else {
+    <div class="empty-cart">
+      <p>Tu carrito está vacío.</p>
+      <a routerLink="/catalog" class="btn-primary">Ir a comprar</a>
+    </div>
+  }
+</div>

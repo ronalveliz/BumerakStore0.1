@@ -1,0 +1,25 @@
+import { Service, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+
+export interface Product {
+  id: number;
+  name: string;
+  description: string;
+  precio: number;
+  stock: number;
+  disponible: boolean;
+  storeId: number;
+}
+
+@Service()
+export class ProductService {
+  private apiUrl = 'http://localhost:8080/api/products';
+  
+  // Inyectamos con inject()
+  private http = inject(HttpClient);
+
+  getProducts(): Observable<Product[]> {
+    return this.http.get<Product[]>(this.apiUrl);
+  }
+}
