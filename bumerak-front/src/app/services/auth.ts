@@ -30,4 +30,8 @@ export class Auth {
     this.isLoggedIn.set(false);
     this.router.navigate(['/login']);
   }
+
+   isAdmin(): boolean {
+    return localStorage.getItem('rol') === 'ADMIN';
+  }
 }

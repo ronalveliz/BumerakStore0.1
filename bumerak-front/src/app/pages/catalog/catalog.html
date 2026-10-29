@@ -1,34 +1,46 @@
-<nav class="navbar">
-  <h1>Bumerak Store</h1>
-  
-  <div class="nav-links">
-    <a routerLink="/cart" class="cart-link">🛒 Carrito</a>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container">
+    <a class="navbar-brand" href="#">Bumerak Store</a>
     
-    <!-- Llamamos a la señal con paréntesis -->
-    @if (authService.isLoggedIn()) {
-      <button class="logout-btn" (click)="onLogout()">Cerrar Sesión</button>
-    } @else {
-      <a routerLink="/login" class="login-link">Iniciar Sesión</a>
-    }
+    <div class="ms-auto d-flex align-items-center gap-3">
+      <!-- BOTÓN DE ADMIN (Solo visible si el rol es ADMIN) -->
+      @if (authService.isLoggedIn() && authService.isAdmin()) {
+        <a routerLink="/admin" class="btn btn-info text-white">Panel Admin</a>
+      }
+
+      <a routerLink="/cart" class="btn btn-outline-light">🛒 Carrito</a>
+      
+      @if (authService.isLoggedIn()) {
+        <button class="btn btn-danger" (click)="onLogout()">Cerrar Sesión</button>
+      } @else {
+        <a routerLink="/login" class="btn btn-primary">Iniciar Sesión</a>
+      }
+    </div>
   </div>
 </nav>
 
-<div class="catalog-container">
-  <h2>Catálogo de Productos</h2>
+<div class="container mt-5">
+  <h2 class="mb-4">Catálogo de Productos</h2>
   
-  <div class="product-grid">
+  <div class="row row-cols-1 row-cols-md-3 g-4">
     @for (product of products; track product.id) {
-      <div class="product-card">
-        <div class="image-placeholder">📦</div>
-        <h3>{{ product.name }}</h3>
-        <p class="description">{{ product.description }}</p>
-        <p class="price">{{ product.precio | currency:'EUR' }}</p>
-        <p class="stock">Stock: {{ product.stock }}</p>
-        <button (click)="addToCart(product.id)">Añadir al carrito</button>
+      <div class="col">
+        <div class="card h-100 shadow-sm">
+          <div class="card-body text-center">
+            <div class="fs-1 mb-3">📦</div>
+            <h5 class="card-title">{{ product.name }}</h5>
+            <p class="card-text text-muted">{{ product.description }}</p>
+            <h4 class="text-success">{{ product.precio | currency:'EUR' }}</h4>
+            <p class="text-muted small">Stock: {{ product.stock }}</p>
+            <button class="btn btn-warning w-100" (click)="addToCart(product.id)">
+              Añadir al carrito
+            </button>
+          </div>
+        </div>
       </div>
     } @empty {
-      <div class="empty">
-        No hay productos disponibles en el catálogo.
+      <div class="col-12 text-center mt-5">
+        <p class="fs-4 text-muted">No hay productos disponibles.</p>
       </div>
     }
   </div>
