@@ -14,6 +14,7 @@ public class ProductMapper {
                 product.getId(),
                 product.getName(),
                 product.getDescription(),
+                product.getImageUrl(),
                 product.getPrecio(),
                 product.getStock(),
                 product.isDisponible(),

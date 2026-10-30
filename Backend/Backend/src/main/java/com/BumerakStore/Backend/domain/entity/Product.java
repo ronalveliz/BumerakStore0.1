@@ -26,6 +26,8 @@ public class Product {
 
     private String description;
 
+    private String imageUrl;
+
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal precio;
 

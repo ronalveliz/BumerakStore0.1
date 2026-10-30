@@ -19,6 +19,7 @@ public class ProductService {
     private final ProductRepository productRepository;
     private final ProductMapper productMapper;
     private final StoreAccessService accessService;
+    private final FileService fileService;
 
     /**
      * Crea un producto. Valida que el usuario sea el dueño o empleado de la tienda.
@@ -65,4 +66,31 @@ public class ProductService {
                 .map(productMapper::toResponse)
                 .toList();
     }
+    @Transactional
+    public ProductResponse createProductWithImage(ProductRequest request, org.springframework.web.multipart.MultipartFile file, String imageUrl) {
+        accessService.assertCanManageStore(request.storeId());
+        Store store = accessService.getStore(request.storeId());
+
+        String finalImageUrl = null;
+
+        if (file != null && !file.isEmpty()) {
+            // Usamos el fileService nuevo
+            String fileName = fileService.store(file);
+            // Guardamos la ruta con /files/
+            finalImageUrl = "/files/" + fileName;
+        } else if (imageUrl != null && !imageUrl.isBlank()) {
+            finalImageUrl = imageUrl;
+        }
+
+        Product product = Product.builder()
+                // ...
+                .imageUrl(finalImageUrl) // <-- Se guardará como /files/xxx.jpg
+                .store(store)
+                .build();
+
+        return productMapper.toResponse(productRepository.save(product));
+    }
+
+
+
 }

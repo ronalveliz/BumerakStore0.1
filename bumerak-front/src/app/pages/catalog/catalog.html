@@ -3,9 +3,12 @@
     <a class="navbar-brand" href="#">Bumerak Store</a>
     
     <div class="ms-auto d-flex align-items-center gap-3">
-      <!-- BOTÓN DE ADMIN (Solo visible si el rol es ADMIN) -->
       @if (authService.isLoggedIn() && authService.isAdmin()) {
         <a routerLink="/admin" class="btn btn-info text-white">Panel Admin</a>
+      }
+
+      @if (authService.isLoggedIn()) {
+        <a routerLink="/create-product" class="btn btn-success">➕ Nuevo Producto</a>
       }
 
       <a routerLink="/cart" class="btn btn-outline-light">🛒 Carrito</a>
@@ -27,7 +30,17 @@
       <div class="col">
         <div class="card h-100 shadow-sm">
           <div class="card-body text-center">
-            <div class="fs-1 mb-3">📦</div>
+            
+            <!-- AQUÍ ESTÁ LA MAGIA DE LA IMAGEN -->
+            @if (product.imageUrl) {
+              <img [src]="product.imageUrl.startsWith('http') ? product.imageUrl : 'http://localhost:8080' + product.imageUrl" 
+                   class="card-img-top mb-3" 
+                   style="height: 150px; object-fit: cover;" 
+                   alt="Imagen del producto">
+            } @else {
+              <div class="fs-1 mb-3">📦</div>
+            }
+
             <h5 class="card-title">{{ product.name }}</h5>
             <p class="card-text text-muted">{{ product.description }}</p>
             <h4 class="text-success">{{ product.precio | currency:'EUR' }}</h4>

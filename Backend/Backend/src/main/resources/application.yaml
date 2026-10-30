@@ -26,3 +26,5 @@ app:
   jwt:
     secret: "clave-super-secreta-para-firmar-tokens-jwt-en-marketplace-2024-32bytes"
     expiration-ms: 86400000
+  upload:
+    dir: uploads/
