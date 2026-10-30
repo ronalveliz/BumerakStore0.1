@@ -23,6 +23,18 @@ export class Auth {
         })
       );
   }
+  
+  register(userData: { email: string; password: string; nombre: string }) {
+    return this.http.post<{ token: string; email: string; rol: string }>(`${this.apiUrl}/register`, userData)
+      .pipe(
+        tap(response => {
+          // Al registrarse, el backend nos devuelve un token automáticamente
+          localStorage.setItem('token', response.token);
+          localStorage.setItem('rol', response.rol);
+          this.isLoggedIn.set(true);
+        })
+      );
+  }
 
   logout() {
     localStorage.removeItem('token');

@@ -4,6 +4,7 @@ import { CatalogComponent } from './pages/catalog/catalog';
 import { CartComponent } from './pages/cart/cart';
 import { Admin } from './pages/admin/admin';
 import { CreateProductComponent } from './pages/create-product/create-product';
+import { RegisterComponent } from './pages/register/register';
 
 export const routes: Routes = [
 
@@ -18,6 +19,8 @@ export const routes: Routes = [
   { path: 'admin', component: Admin },
 
   { path: 'create-product', component: CreateProductComponent },
+
+  { path: 'register', component: RegisterComponent },
   
 
   { path: '**', redirectTo: 'catalog' }

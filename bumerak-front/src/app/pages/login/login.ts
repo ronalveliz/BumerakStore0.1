@@ -31,4 +31,9 @@ export class LoginComponent {
       }
     });
   }
+  
+  goToRegister() {
+    console.log('¡Haciendo clic en Registro!'); // <-- ESTO ES CLAVE
+    this.router.navigate(['/register']);
+  }
 }

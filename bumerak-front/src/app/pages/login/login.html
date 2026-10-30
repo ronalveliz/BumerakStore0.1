@@ -16,8 +16,14 @@
       @if (errorMessage) {
         <p class="error">{{ errorMessage }}</p>
       }
+      <!-- ... dentro de la tarjeta de login ... -->
+      <button type="submit" class="btn btn-primary w-100 mb-3">Entrar</button>
 
-      <button type="submit">Entrar</button>
+      <div class="text-center mt-3">
+  <span class="text-muted">¿No tienes cuenta? </span>
+  <button type="button" class="btn btn-link p-0 text-decoration-none" (click)="goToRegister()">Regístrate aquí</button>
+</div>
+
     </form>
   </div>
 </div>
