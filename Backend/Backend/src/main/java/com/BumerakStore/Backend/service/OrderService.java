@@ -29,6 +29,8 @@ public class OrderService {
     private final StoreAccessService accessService;
     private final OrderMapper orderMapper;
     private final ProductRepository productRepository;
+    private final PdfService pdfService;
+    private final EmailService emailService;
 
     /**
      * Crea un pedido a partir del carrito del usuario logueado.
@@ -89,6 +91,10 @@ public class OrderService {
 
         order.setTotal(total);
         Order savedOrder = orderRepository.save(order);
+        // Generar PDF y enviar correo
+        byte[] pdf = pdfService.generateInvoice(savedOrder);
+        String emailTo = savedOrder.getGuestEmail() != null ? savedOrder.getGuestEmail() : savedOrder.getUser().getEmail();
+        emailService.sendInvoiceEmail(emailTo, pdf, String.valueOf(savedOrder.getId()));
 
         // Vaciar el carrito
         cart.getItems().clear();
@@ -152,7 +158,13 @@ public class OrderService {
 
         order.setTotal(total);
         Order savedOrder = orderRepository.save(order);
+        // Generar PDF y enviar correo
+        byte[] pdf = pdfService.generateInvoice(savedOrder);
+        String emailTo = savedOrder.getGuestEmail() != null ? savedOrder.getGuestEmail() : savedOrder.getUser().getEmail();
+        emailService.sendInvoiceEmail(emailTo, pdf, String.valueOf(savedOrder.getId()));
+
         return orderMapper.toResponse(savedOrder);
+
     }
 
     @Transactional

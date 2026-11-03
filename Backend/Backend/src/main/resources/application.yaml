@@ -2,11 +2,23 @@ spring:
   application:
     name: backend
 
+  # MAIL (Gmail SMTP)
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: bumeraksoluciones@gmail.com
+    password: qnwblbbfteijrlwv
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
   datasource:
-    # Recuerda que debes tener creada la base de datos 'bumerak_db' en tu MySQL
     url: jdbc:mysql://localhost:3306/bumerak_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
-    username: root      # <--- CAMBIA ESTO si tu usuario de MySQL es distinto
-    password: admin      # <--- CAMBIA ESTO si tu contraseña de MySQL es distinta
+    username: root
+    password: admin
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
@@ -15,7 +27,6 @@ spring:
     open-in-view: false
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.MySQLDialect
         format_sql: true
 
   flyway:
