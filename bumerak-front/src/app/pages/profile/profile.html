@@ -1,0 +1,62 @@
+<div class="container mt-5">
+  <div class="row">
+    <!-- Columna Izquierda: Datos del Usuario -->
+    <div class="col-md-4">
+      <div class="card shadow mb-4">
+        <div class="card-header bg-dark text-white">
+          <h4>Mi Perfil</h4>
+        </div>
+        <div class="card-body">
+          @if (profile) {
+            <p><strong>Nombre:</strong> {{ profile.nombre }}</p>
+            <p><strong>Email:</strong> {{ profile.email }}</p>
+            <p><strong>Rol:</strong> <span class="badge bg-primary">{{ profile.rol }}</span></p>
+            <hr>
+            <a routerLink="/catalog" class="btn btn-outline-primary w-100 mb-2">Ir al Catálogo</a>
+            
+            <!-- BOTÓN DE CREAR TIENDA (Solo si es USER o TIENDA) -->
+            @if (profile.rol === 'USER' || profile.rol === 'TIENDA') {
+              <a routerLink="/request-store" class="btn btn-success w-100">➕ Crear Nueva Tienda</a>
+            }
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Columna Derecha: Tiendas y Pedidos -->
+    <div class="col-md-8">
+      
+      <!-- SECCIÓN MIS TIENDAS -->
+      @if (profile?.rol === 'TIENDA' || profile?.rol === 'ADMIN') {
+        <h3 class="mb-3">Mis Tiendas</h3>
+        <div class="row">
+          @for (store of myStores; track store.id) {
+            <div class="col-md-6 mb-3">
+              <div class="card shadow-sm h-100">
+                <div class="card-body">
+                  <h5 class="card-title">{{ store.name }}</h5>
+                  <p class="card-text small text-muted">{{ store.description }}</p>
+                  <div class="d-grid gap-2">
+                    <a [routerLink]="['/store', store.id]" class="btn btn-outline-primary btn-sm">Ver Catálogo</a>
+                    <a [routerLink]="['/store', store.id, 'employees']" class="btn btn-outline-dark btn-sm">Gestionar Empleados</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          } @empty {
+            <div class="col-12">
+              <div class="alert alert-info">Aún no tienes tiendas. ¡Solicita una arriba!</div>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- SECCIÓN HISTORIAL DE COMPRAS (Próximamente) -->
+      <h3 class="mt-4 mb-3">Mis Pedidos</h3>
+      <div class="alert alert-secondary">
+        Aquí aparecerá tu historial de compras. (En construcción)
+      </div>
+
+    </div>
+  </div>
+</div>

@@ -54,16 +54,21 @@ export class CreateProductComponent implements OnInit {
       reader.readAsDataURL(file);
     }
   }
-
-    onSubmit() {
-    if (this.productForm.invalid) return;
+  onSubmit() {
+    // 1. Validación estricta
+    if (this.productForm.invalid) {
+      alert('Por favor, rellena todos los campos obligatorios (especialmente el nombre).');
+      return;
+    }
 
     const formData = new FormData();
-    formData.append('name', this.productForm.value.name!);
+    
+    // 2. Usamos String() para asegurarnos de que se envía como texto y no como nulo
+    formData.append('name', this.productForm.value.name || 'Producto sin nombre'); 
     formData.append('description', this.productForm.value.description || '');
-    formData.append('precio', this.productForm.value.precio!.toString());
-    formData.append('stock', this.productForm.value.stock!.toString());
-    formData.append('storeId', String(this.productForm.value.storeId)); // <-- Usamos String()
+    formData.append('precio', String(this.productForm.value.precio || 0));
+    formData.append('stock', String(this.productForm.value.stock || 0));
+    formData.append('storeId', String(this.productForm.value.storeId));
     
     if (this.selectedFile) {
       formData.append('file', this.selectedFile);
@@ -71,13 +76,10 @@ export class CreateProductComponent implements OnInit {
       formData.append('imageUrl', this.productForm.value.imageUrl);
     }
 
-    // Obtenemos el token del localStorage
     const token = localStorage.getItem('token');
 
     this.http.post('http://localhost:8080/api/products/upload', formData, {
-      headers: {
-        Authorization: `Bearer ${token}` // <-- AÑADIMOS EL TOKEN AQUÍ
-      }
+      headers: { 'Authorization': `Bearer ${token}` }
     }).subscribe({
       next: () => {
         alert('Producto creado con éxito');

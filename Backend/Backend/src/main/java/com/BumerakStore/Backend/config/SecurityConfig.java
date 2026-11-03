@@ -29,25 +29,40 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-                .csrf(AbstractHttpConfigurer::disable) // Desactivado para APIs REST
-
-                // Configuración de CORS simplificada para Spring Security 7
+                .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(request -> {
                     org.springframework.web.cors.CorsConfiguration config = new org.springframework.web.cors.CorsConfiguration();
                     config.setAllowedOrigins(java.util.List.of("http://localhost:4200"));
                     config.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
                     config.setAllowedHeaders(java.util.List.of("*"));
                     config.setAllowCredentials(true);
-                    return config; // <-- Ahora devuelve la configuración directamente
+                    return config;
                 }))
-
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // 1. RUTAS PÚBLICAS
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/orders/guest").permitAll()
+                        .requestMatchers("/files/**").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/files/**").permitAll()
+
+                        // IMPORTANTE: Rutas de admin SIEMPRE primero y protegidas estrictamente
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+
+                        // Rutas específicas de la tienda (deben ir antes del comodín general)
+                        .requestMatchers("/api/stores/pending").hasRole("ADMIN")
+                        .requestMatchers("/api/stores/my-stores").authenticated()
+                        .requestMatchers("/api/stores/request").authenticated()
+                        .requestMatchers("/api/users/me").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/api/stores/*/approve").hasRole("ADMIN")
+
+                        // El comodín de tienda (va al final para no comerse a las anteriores)
+                        .requestMatchers(HttpMethod.GET, "/api/stores/*").permitAll()
+
+                        // El resto de rutas
+                        .requestMatchers("/api/stores/**").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/products/upload").hasAnyRole("ADMIN", "TIENDA", "EMPLEADO")
                         .anyRequest().authenticated()
                 )
                 .authenticationProvider(authenticationProvider())
@@ -55,12 +70,10 @@ public class SecurityConfig {
 
         return http.build();
     }
+
     @Bean
     public DaoAuthenticationProvider authenticationProvider() {
-        // 1. Pasamos el userDetailsService por el constructor (obligatorio en Spring Security 7)
         DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider(userDetailsService);
-
-        // 2. Configuramos el encriptador de contraseñas usando el setter
         authProvider.setPasswordEncoder(passwordEncoder());
         return authProvider;
     }
@@ -72,6 +85,6 @@ public class SecurityConfig {
 
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder(); // Encriptador de contraseñas
+        return new BCryptPasswordEncoder();
     }
 }

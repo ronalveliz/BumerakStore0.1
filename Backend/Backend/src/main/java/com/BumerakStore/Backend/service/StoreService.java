@@ -73,4 +73,35 @@ public class StoreService {
         store.setStatus(StoreStatus.ACTIVE);
         return storeMapper.toResponse(storeRepository.save(store));
     }
+
+    /**
+     * Obtiene la información pública de una tienda por su ID.
+     * Útil para mostrar el nombre de la tienda en el catálogo.
+     */
+    public StoreResponse getStoreById(Long id) {
+        Store store = storeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Tienda no encontrada con ID: " + id));
+        return storeMapper.toResponse(store);
+    }
+    /**
+     * (ADMIN) Obtiene TODAS las tiendas del sistema, independientemente de su estado.
+     * Solo el Administrador puede llamar a este método.
+     */
+    public List<StoreResponse> getAllStoresForAdmin() {
+        return storeRepository.findAll()
+                .stream()
+                .map(storeMapper::toResponse)
+                .toList();
+    }
+
+    @Transactional
+    public StoreResponse updateStore(Long id, StoreRequest request) {
+        Store store = storeRepository.findById(id).orElseThrow();
+        store.setName(request.name());
+        store.setDescription(request.description());
+        store.setImageUrl(request.imageUrl());
+        return storeMapper.toResponse(storeRepository.save(store));
+    }
+
+
 }

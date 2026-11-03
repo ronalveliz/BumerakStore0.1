@@ -16,11 +16,13 @@ export interface Product {
 @Service()
 export class ProductService {
   private apiUrl = 'http://localhost:8080/api/products';
-  
-  // Inyectamos con inject()
   private http = inject(HttpClient);
 
   getProducts(): Observable<Product[]> {
     return this.http.get<Product[]>(this.apiUrl);
+  }
+
+  getProductsByStore(storeId: number): Observable<Product[]> {
+    return this.http.get<Product[]>(`${this.apiUrl}/store/${storeId}`);
   }
 }

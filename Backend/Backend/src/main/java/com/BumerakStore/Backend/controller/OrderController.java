@@ -32,4 +32,18 @@ public class OrderController {
     public ResponseEntity<List<OrderResponse>> getMyOrders() {
         return ResponseEntity.ok(orderService.getMyOrders());
     }
+
+    // Para el pago normal
+    @PutMapping("/{id}/pay")
+    public ResponseEntity<?> payOrder(@PathVariable Long id) {
+        orderService.markOrderAsPaid(id);
+        return ResponseEntity.ok(java.util.Map.of("message", "Pago confirmado con éxito"));
+    }
+
+    // Para el pago de invitados
+    @PutMapping("/guest/{id}/pay")
+    public ResponseEntity<?> payGuestOrder(@PathVariable Long id) {
+        orderService.markOrderAsPaid(id);
+        return ResponseEntity.ok(java.util.Map.of("message", "Pago confirmado"));
+    }
 }

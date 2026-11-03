@@ -30,7 +30,7 @@ export class RegisterComponent {
     this.authService.register(this.registerForm.value as any).subscribe({
       next: () => {
         alert('¡Registro exitoso! Bienvenido a Bumerak Store.');
-        this.router.navigate(['/catalog']);
+        this.router.navigate(['/profile']);
       },
       error: (err) => {
         console.error(err);

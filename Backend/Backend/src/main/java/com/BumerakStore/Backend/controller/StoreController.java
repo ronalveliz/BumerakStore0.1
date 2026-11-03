@@ -2,6 +2,7 @@ package com.BumerakStore.Backend.controller;
 
 import com.BumerakStore.Backend.dto.request.StoreRequest;
 import com.BumerakStore.Backend.dto.response.StoreResponse;
+import com.BumerakStore.Backend.service.StoreAccessService;
 import com.BumerakStore.Backend.service.StoreService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,12 @@ import java.util.List;
 public class StoreController {
 
     private final StoreService storeService;
+    private final StoreAccessService accessService;
+
+    @GetMapping("/{id}")
+    public ResponseEntity<StoreResponse> getStoreById(@PathVariable Long id) {
+        return ResponseEntity.ok(storeService.getStoreById(id));
+    }
 
     /** Cualquier usuario autenticado puede solicitar abrir una tienda. */
     @PostMapping("/request")
@@ -44,4 +51,14 @@ public class StoreController {
     public ResponseEntity<StoreResponse> approveStore(@PathVariable Long id) {
         return ResponseEntity.ok(storeService.approveStore(id));
     }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TIENDA')")
+    public ResponseEntity<StoreResponse> updateStore(@PathVariable Long id, @Valid @RequestBody StoreRequest request) {
+        // Validar que sea el dueño
+        accessService.assertOwnerOrAdmin(id);
+        return ResponseEntity.ok(storeService.updateStore(id, request));
+    }
+
+
 }

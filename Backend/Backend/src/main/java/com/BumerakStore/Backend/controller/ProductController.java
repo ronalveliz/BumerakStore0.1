@@ -6,9 +6,12 @@ import com.BumerakStore.Backend.service.ProductService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @RestController
@@ -42,19 +45,17 @@ public class ProductController {
     public ResponseEntity<ProductResponse> createProduct(@Valid @RequestBody ProductRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(productService.createProduct(request));
     }
-    @PostMapping(value = "/upload", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ProductResponse> createProductWithImage(
             @RequestParam("name") String name,
             @RequestParam("description") String description,
-            @RequestParam("precio") java.math.BigDecimal precio,
+            @RequestParam("precio") BigDecimal precio,
             @RequestParam("stock") Integer stock,
             @RequestParam("storeId") Long storeId,
-            @RequestParam(value = "file", required = false) org.springframework.web.multipart.MultipartFile file,
+            @RequestParam(value = "file", required = false) MultipartFile file,
             @RequestParam(value = "imageUrl", required = false) String imageUrl) {
 
-        com.BumerakStore.Backend.dto.request.ProductRequest request =
-                new com.BumerakStore.Backend.dto.request.ProductRequest(name, description, precio, stock, storeId, null);
-
+        ProductRequest request = new ProductRequest(name, description, precio, stock, storeId, null);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(productService.createProductWithImage(request, file, imageUrl));
     }

@@ -23,7 +23,7 @@ export class LoginComponent {
     this.authService.login(this.credentials).subscribe({
       next: () => {
         alert('¡Bienvenido!');
-        this.router.navigate(['/catalog']);
+        this.router.navigate(['/profile']);
       },
       error: (err) => {
         this.errorMessage = 'Credenciales incorrectas.';

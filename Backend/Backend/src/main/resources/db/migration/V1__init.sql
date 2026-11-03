@@ -38,10 +38,12 @@ CREATE TABLE categories (
 );
 
 -- Tabla de Productos
+-- Tabla de Productos
 CREATE TABLE products (
                           id BIGINT AUTO_INCREMENT PRIMARY KEY,
                           name VARCHAR(255) NOT NULL,
                           description VARCHAR(1000),
+                          image_url VARCHAR(500),  -- <-- AQUÍ ESTABA EL ERROR (faltaba el tipo y la coma)
                           precio DECIMAL(12,2) NOT NULL CHECK (precio >= 0),
                           stock INT NOT NULL CHECK (stock >= 0),
                           disponible BOOLEAN NOT NULL DEFAULT TRUE,

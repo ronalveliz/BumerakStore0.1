@@ -1,0 +1,41 @@
+<div class="container mt-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6">
+      <div class="card shadow border-0">
+        <div class="card-header bg-dark text-white text-center py-3">
+          <h4 class="mb-0">💳 Pago Seguro</h4>
+        </div>
+        <div class="card-body p-4">
+          
+          <div class="alert alert-info text-center">
+            <small>Estás en la pasarela de pago segura. (Entorno de pruebas)</small>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Número de Tarjeta</label>
+            <input type="text" class="form-control" [(ngModel)]="cardNumber" disabled>
+          </div>
+
+          <div class="row">
+            <div class="col-6 mb-3">
+              <label class="form-label">Caducidad</label>
+              <input type="text" class="form-control" [(ngModel)]="cardExpiry" disabled>
+            </div>
+            <div class="col-6 mb-3">
+              <label class="form-label">CVC</label>
+              <input type="text" class="form-control" [(ngModel)]="cardCvc" disabled>
+            </div>
+          </div>
+
+          <button class="btn btn-success w-100 py-3 fs-5 mt-3" (click)="pay()" [disabled]="isProcessing">
+            @if (isProcessing) {
+              <span class="spinner-border spinner-border-sm me-2"></span> Procesando...
+            } @else {
+              Pagar Ahora
+            }
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

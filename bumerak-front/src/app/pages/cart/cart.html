@@ -1,35 +1,46 @@
-<nav class="navbar">
-  <h1>Bumerak Store</h1>
-  <a routerLink="/catalog">Volver al Catálogo</a>
-</nav>
-
-<div class="cart-container">
-  <h2>Tu Carrito</h2>
-  
+<div class="container mt-5">
+   <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Tu Carrito {{ isGuest ? '(Modo Invitado)' : '' }}</h2>
+    <a routerLink="/catalog" class="btn btn-outline-secondary">Seguir comprando</a>
+  </div>
   @if (cart && cart.items.length > 0) {
-    <div class="cart-items">
-      @for (item of cart.items; track item.id) {
-        <div class="cart-item">
-          <div class="item-info">
-            <h3>{{ item.productName }}</h3>
-            <p>Cantidad: {{ item.cantidad }}</p>
-            <p>Precio unitario: {{ item.precio | currency:'EUR' }}</p>
-          </div>
-          <div class="item-subtotal">
-            {{ item.subtotal | currency:'EUR' }}
-          </div>
-        </div>
-      }
+    <div class="table-responsive">
+      <table class="table table-striped align-middle">
+        <thead class="table-dark">
+          <tr>
+            <th>Producto</th>
+            <th>Precio</th>
+            <th>Cantidad</th>
+            <th>Subtotal</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of cart.items; track item.productId || item.id) {
+            <tr>
+              <td>{{ item.productName }}</td>
+              <td>{{ item.precio | currency:'EUR' }}</td>
+              <td>{{ item.cantidad }}</td>
+              <td>{{ (item.precio * item.cantidad) | currency:'EUR' }}</td>
+              <td>
+                <button class="btn btn-danger btn-sm" (click)="removeItem(item.productId)">Eliminar</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
     </div>
     
-    <div class="cart-summary">
-      <h3>Total: <span>{{ cart.total | currency:'EUR' }}</span></h3>
-      <button class="checkout-btn" (click)="checkout()">Finalizar Compra</button>
+    <div class="d-flex justify-content-end mt-4">
+      <h4>Total: <span class="text-success">{{ cart.total | currency:'EUR' }}</span></h4>
+    </div>
+    
+    <div class="d-flex justify-content-end mt-3">
+      <button class="btn btn-primary btn-lg" (click)="checkout()">Finalizar Compra</button>
     </div>
   } @else {
-    <div class="empty-cart">
-      <p>Tu carrito está vacío.</p>
-      <a routerLink="/catalog" class="btn-primary">Ir a comprar</a>
+    <div class="alert alert-info text-center mt-4">
+      Tu carrito está vacío. ¡Ve al catálogo a añadir productos!
     </div>
   }
 </div>

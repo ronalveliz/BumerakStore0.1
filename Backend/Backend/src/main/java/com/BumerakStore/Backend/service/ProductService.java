@@ -6,6 +6,7 @@ import com.BumerakStore.Backend.dto.request.ProductRequest;
 import com.BumerakStore.Backend.dto.response.ProductResponse;
 import com.BumerakStore.Backend.mapper.ProductMapper;
 import com.BumerakStore.Backend.repository.ProductRepository;
+import com.BumerakStore.Backend.repository.StoreRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +21,7 @@ public class ProductService {
     private final ProductMapper productMapper;
     private final StoreAccessService accessService;
     private final FileService fileService;
+    private final StoreRepository storeRepository;
 
     /**
      * Crea un producto. Valida que el usuario sea el dueño o empleado de la tienda.
@@ -66,29 +68,39 @@ public class ProductService {
                 .map(productMapper::toResponse)
                 .toList();
     }
+
     @Transactional
     public ProductResponse createProductWithImage(ProductRequest request, org.springframework.web.multipart.MultipartFile file, String imageUrl) {
+        // 1. Validar que el nombre no sea nulo (aunque el frontend falle, el backend se protege)
+        if (request.name() == null || request.name().trim().isEmpty()) {
+            throw new RuntimeException("El nombre del producto es obligatorio");
+        }
+
         accessService.assertCanManageStore(request.storeId());
-        Store store = accessService.getStore(request.storeId());
+
+        // 2. Buscar la tienda. Si no existe, error.
+        Store store = storeRepository.findById(request.storeId())
+                .orElseThrow(() -> new RuntimeException("Tienda no encontrada con ID: " + request.storeId()));
 
         String finalImageUrl = null;
-
         if (file != null && !file.isEmpty()) {
-            // Usamos el fileService nuevo
             String fileName = fileService.store(file);
-            // Guardamos la ruta con /files/
             finalImageUrl = "/files/" + fileName;
         } else if (imageUrl != null && !imageUrl.isBlank()) {
             finalImageUrl = imageUrl;
         }
 
+        // 3. Construir el producto vinculándolo a la tienda encontrada
         Product product = Product.builder()
-                // ...
-                .imageUrl(finalImageUrl) // <-- Se guardará como /files/xxx.jpg
+                .name(request.name())
+                .description(request.description())
+                .precio(request.precio())
+                .stock(request.stock())
+                .disponible(true)
+                .imageUrl(finalImageUrl)
                 .store(store)
                 .build();
 
         return productMapper.toResponse(productRepository.save(product));
     }
-    
 }

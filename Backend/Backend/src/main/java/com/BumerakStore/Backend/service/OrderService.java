@@ -154,4 +154,18 @@ public class OrderService {
         Order savedOrder = orderRepository.save(order);
         return orderMapper.toResponse(savedOrder);
     }
+
+    @Transactional
+    public void markOrderAsPaid(Long orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Pedido no encontrado"));
+
+        // Verificamos que el pedido no esté ya pagado
+        if (order.getStatus() == OrderStatus.PAID) {
+            throw new BusinessException("Este pedido ya está pagado");
+        }
+
+        order.setStatus(OrderStatus.PAID);
+        orderRepository.save(order);
+    }
 }
