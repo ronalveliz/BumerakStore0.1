@@ -37,7 +37,6 @@ public class StoreController {
     public ResponseEntity<List<StoreResponse>> getMyStores() {
         return ResponseEntity.ok(storeService.getMyStores());
     }
-
     /** Solo el ADMIN puede ver las tiendas pendientes de aprobación. */
     @GetMapping("/pending")
     @PreAuthorize("hasRole('ADMIN')")

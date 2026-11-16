@@ -3,7 +3,9 @@ package com.BumerakStore.Backend.service;
 import com.BumerakStore.Backend.domain.entity.Product;
 import com.BumerakStore.Backend.domain.entity.Store;
 import com.BumerakStore.Backend.dto.request.ProductRequest;
+import com.BumerakStore.Backend.dto.request.ProductUpdateRequest;
 import com.BumerakStore.Backend.dto.response.ProductResponse;
+import com.BumerakStore.Backend.exception.ResourceNotFoundException;
 import com.BumerakStore.Backend.mapper.ProductMapper;
 import com.BumerakStore.Backend.repository.ProductRepository;
 import com.BumerakStore.Backend.repository.StoreRepository;
@@ -102,5 +104,87 @@ public class ProductService {
                 .build();
 
         return productMapper.toResponse(productRepository.save(product));
+    }
+
+    @Transactional
+    public ProductResponse toggleDisponible(Long productId) {
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado"));
+
+        // Validar que el usuario tiene permiso en la tienda de este producto
+        accessService.assertCanManageStore(product.getStore().getId());
+
+        product.setDisponible(!product.isDisponible());
+        return productMapper.toResponse(productRepository.save(product));
+    }
+
+    @Transactional
+    public void deleteProduct(Long productId) {
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado"));
+
+        accessService.assertCanManageStore(product.getStore().getId());
+
+        try {
+            productRepository.delete(product);
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            // Si el producto está en un pedido, no lo borramos, solo lo ocultamos
+            product.setDisponible(false);
+            productRepository.save(product);
+            throw new RuntimeException("El producto tiene ventas asociadas, se ha ocultado en lugar de eliminarse.");
+        }
+    }
+
+    @Transactional
+    public ProductResponse updateProduct(Long id, ProductRequest request) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado"));
+
+        accessService.assertCanManageStore(product.getStore().getId());
+
+        product.setName(request.name());
+        product.setDescription(request.description());
+        product.setPrecio(request.precio());
+        product.setStock(request.stock());
+
+        // Si el DTO tiene el campo imageUrl, actualízalo
+        if (request.imageUrl() != null) {
+            product.setImageUrl(request.imageUrl());
+        }
+
+        return productMapper.toResponse(productRepository.save(product));
+    }
+
+    @Transactional(readOnly = true) // <-- ESTA ES LA CLAVE
+    public ProductResponse getProductById(Long id) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado con ID: " + id));
+
+        return productMapper.toResponse(product);
+    }
+
+    @Transactional
+    public void bulkCreateProducts(List<ProductRequest> requests) {
+        for (ProductRequest req : requests) {
+            // Validamos que el usuario pueda gestionar esa tienda
+            accessService.assertCanManageStore(req.storeId());
+
+            // Buscamos la tienda
+            Store store = storeRepository.findById(req.storeId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Tienda no encontrada: " + req.storeId()));
+
+            // Construimos y guardamos el producto
+            Product product = Product.builder()
+                    .name(req.name())
+                    .description(req.description())
+                    .precio(req.precio())
+                    .stock(req.stock())
+                    .disponible(true)
+                    .imageUrl(req.imageUrl()) // Si el Excel traía URL de imagen
+                    .store(store)
+                    .build();
+
+            productRepository.save(product);
+        }
     }
 }

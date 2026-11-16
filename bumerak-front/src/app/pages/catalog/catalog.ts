@@ -6,7 +6,6 @@ import { CartService } from '../../services/cart';
 import { Auth } from '../../services/auth';
 import { CurrencyPipe } from '@angular/common';
 import { StoreService } from '../../services/store-service';
-import { Observable } from 'rxjs';
 
 @Component({
   selector: 'app-catalog',
@@ -16,6 +15,7 @@ import { Observable } from 'rxjs';
   styleUrl: './catalog.css'
 })
 export class CatalogComponent implements OnInit {
+  // Inyecciones
   private route = inject(ActivatedRoute);
   private productService = inject(ProductService);
   private storeService = inject(StoreService);
@@ -23,9 +23,11 @@ export class CatalogComponent implements OnInit {
   public authService = inject(Auth);
   private cdr = inject(ChangeDetectorRef);
 
+  // Variables
   products: Product[] = [];
   storeId: number | null = null;
   storeName: string = 'Catálogo General';
+  isUserMenuOpen: boolean = false; // <-- IMPORTANTE: La variable del menú
 
   ngOnInit(): void {
     this.route.params.subscribe(params => {
@@ -41,7 +43,6 @@ export class CatalogComponent implements OnInit {
   }
 
   loadStoreData(id: number) {
-    // 1. Nombre de la tienda
     this.storeService.getStoreById(id).subscribe({
       next: (store) => {
         this.storeName = store.name;
@@ -49,9 +50,8 @@ export class CatalogComponent implements OnInit {
       }
     });
 
-    // 2. Productos de la tienda
     this.productService.getProductsByStore(id).subscribe({
-      next: (data: Product[]) => { // Le ponemos el tipo Product[] para que no falle
+      next: (data: Product[]) => {
         this.products = data;
         this.cdr.detectChanges();
       }
@@ -67,21 +67,26 @@ export class CatalogComponent implements OnInit {
     });
   }
 
+  // --- ESTA ES LA FUNCIÓN QUE FALTA ---
+  toggleUserMenu(event: Event) {
+    event.preventDefault();
+    this.isUserMenuOpen = !this.isUserMenuOpen;
+  }
+
+  // --- ESTA ES LA OTRA FUNCIÓN ---
+  onLogout() {
+    this.authService.logout();
+    this.isUserMenuOpen = false;
+  }
+
   addToCart(product: Product) {
     if (this.authService.isLoggedIn()) {
-      // AÑADIMOS EL SEGUNDO ARGUMENTO: 1 (cantidad por defecto)
       this.cartService.addItem(product.id, 1).subscribe({
-        next: () => alert('Producto añadido al carrito'),
-        error: (err: any) => alert('Error: ' + (err.error?.message || 'No se pudo añadir'))
+        next: () => alert('Producto añadido al carrito')
       });
     } else {
-      // Invitado
       this.cartService.addToGuestCart(product);
       alert('Producto añadido (Invitado)');
     }
-  }
-
-  onLogout() {
-    this.authService.logout();
   }
 }

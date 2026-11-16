@@ -50,28 +50,38 @@
   }
 
   <!-- CONTENIDO: USUARIOS -->
-  @if (activeTab === 'users') {
-    <div class="table-responsive shadow-sm">
-      <table class="table table-striped align-middle">
-        <thead class="table-dark"><tr><th>ID</th><th>Nombre</th><th>Email</th><th>Rol</th><th>Acciones</th></tr></thead>
-        <tbody>
-          @for (user of users; track user.id) {
-            <tr>
-              <td>{{ user.id }}</td>
-              <td>{{ user.nombre }}</td>
-              <td>{{ user.email }}</td>
-              <td><span class="badge bg-primary">{{ user.rol }}</span></td>
-              <td>
-                <button class="btn btn-warning btn-sm" (click)="toggleUser(user.id)">
-                  Banear / Activar
-                </button>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  }
+@if (activeTab === 'users') {
+  <div class="table-responsive shadow-sm">
+    <table class="table table-striped align-middle">
+      <thead class="table-dark"><tr><th>ID</th><th>Nombre</th><th>Email</th><th>Rol (Editable)</th><th>Acciones</th></tr></thead>
+      <tbody>
+        @for (user of users; track user.id) {
+          <tr>
+            <td>{{ user.id }}</td>
+            <td>{{ user.nombre }}</td>
+            <td>{{ user.email }}</td>
+            
+            <!-- DESPLEGABLE DE ROLES -->
+            <td>
+              <select class="form-select form-select-sm" (change)="changeRole(user.id, $event)">
+                <option value="USER" [selected]="user.rol === 'USER'">USER (Cliente)</option>
+                <option value="TIENDA" [selected]="user.rol === 'TIENDA'">TIENDA (Dueño)</option>
+                <option value="EMPLEADO" [selected]="user.rol === 'EMPLEADO'">EMPLEADO</option>
+                <option value="ADMIN" [selected]="user.rol === 'ADMIN'">ADMIN (Super)</option>
+              </select>
+            </td>
+            
+            <td>
+              <button class="btn btn-warning btn-sm" (click)="toggleUser(user.id)">
+                Banear / Activar
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
 
   <!-- CONTENIDO: PRODUCTOS -->
   @if (activeTab === 'products') {

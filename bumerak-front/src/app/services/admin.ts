@@ -16,15 +16,11 @@ export class AdminService {
   private apiUrl = 'http://localhost:8080/api';
   private http = inject(HttpClient);
 
-  // Ahora apunta a /api/admin/stores
+  // Métodos para las peticiones
   getAllStores(): Observable<StoreResponse[]> {
     return this.http.get<StoreResponse[]>(`${this.apiUrl}/admin/stores`);
   }
 
-  // Para aprobar sigue usando el StoreController
-  approveStore(id: number): Observable<StoreResponse> {
-    return this.http.put<StoreResponse>(`${this.apiUrl}/stores/${id}/approve`, {});
-  }
   getAllUsers(): Observable<any[]> {
     return this.http.get<any[]>(`${this.apiUrl}/admin/users`);
   }
@@ -33,7 +29,16 @@ export class AdminService {
     return this.http.get<any[]>(`${this.apiUrl}/admin/products`);
   }
 
+  approveStore(id: number): Observable<StoreResponse> {
+    return this.http.put<StoreResponse>(`${this.apiUrl}/stores/${id}/approve`, {});
+  }
+
   toggleUserStatus(id: number): Observable<any> {
     return this.http.put(`${this.apiUrl}/admin/users/${id}/toggle-status`, {});
+  }
+
+  // ¡ESTE ES EL MÉTODO DEL SERVICIO PARA CAMBIAR EL ROL!
+    updateUserRole(id: number, role: string): Observable<any> {
+    return this.http.put(`${this.apiUrl}/admin/users/${id}/role?role=${role}`, {}, { responseType: 'text' });
   }
 }

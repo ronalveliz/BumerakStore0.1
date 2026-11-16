@@ -103,11 +103,6 @@ public class OrderService {
         return orderMapper.toResponse(savedOrder);
     }
 
-    public List<OrderResponse> getMyOrders() {
-        User user = accessService.getCurrentUser();
-        return orderRepository.findByUserId(user.getId())
-                .stream().map(orderMapper::toResponse).toList();
-    }
     /**
      * Procesa un pedido de un invitado (no registrado).
      * No usa el carrito de la BD, sino que recibe los items en el request.
@@ -179,5 +174,14 @@ public class OrderService {
 
         order.setStatus(OrderStatus.PAID);
         orderRepository.save(order);
+    }
+
+    @Transactional(readOnly = true) // <-- AÑADE ESTA LÍNEA
+    public List<OrderResponse> getMyOrders() {
+        User user = accessService.getCurrentUser();
+        return orderRepository.findByUserId(user.getId())
+                .stream()
+                .map(orderMapper::toResponse)
+                .toList();
     }
 }

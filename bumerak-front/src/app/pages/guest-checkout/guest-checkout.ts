@@ -19,6 +19,9 @@ export class GuestCheckoutComponent {
   private cartService = inject(CartService);
 
   guestCart: any[] = this.cartService.getGuestCart();
+  isProcessing = false; // <-- Añade esto en la clase
+  // ... y en confirmOrder() ...
+  
 
   checkoutForm = this.fb.group({
     guestEmail: ['', [Validators.required, Validators.email]]
@@ -29,27 +32,48 @@ export class GuestCheckoutComponent {
   }
 
   confirmOrder() {
+    this.isProcessing = true;
     if (this.checkoutForm.invalid || this.guestCart.length === 0) return;
 
-    // IMPORTANTE: Todos los productos deben ser de la misma tienda.
-    // Para simplificar, asumimos que el primer producto define la tienda.
-    // En un caso real, habría que validarlo.
-    const orderData = {
-      guestEmail: this.checkoutForm.value.guestEmail,
-      storeId: 1, // ⚠️ Aquí deberías obtener el ID de la tienda real del producto
-      items: this.guestCart.map(item => ({
+    const guestEmail = this.checkoutForm.value.guestEmail;
+    const ordersByStore: { [key: number]: any[] } = {};
+
+    // 1. Agrupamos los productos por el storeId REAL de cada uno
+    this.guestCart.forEach(item => {
+      if (!ordersByStore[item.storeId]) {
+        ordersByStore[item.storeId] = [];
+      }
+      ordersByStore[item.storeId].push({
         productId: item.productId,
         cantidad: item.cantidad
-      }))
-    };
+      });
+    });
 
-    this.http.post('http://localhost:8080/api/orders/guest', orderData).subscribe({
-      next: () => {
-        alert('¡Pedido realizado con éxito! Revisa tu correo.');
-        this.cartService.clearGuestCart();
-        this.router.navigate(['/catalog']);
-      },
-      error: (err) => alert('Error: ' + (err.error?.message || 'No se pudo procesar el pedido'))
+    // 2. Preparamos las peticiones (una por cada tienda distinta)
+    const requests = Object.keys(ordersByStore).map(storeId => {
+      const orderData = {
+        guestEmail: guestEmail,
+        storeId: Number(storeId),
+        items: ordersByStore[Number(storeId)]
+      };
+      return this.http.post('http://localhost:8080/api/orders/guest', orderData);
+    });
+
+    // 3. Usamos forkJoin para enviarlas todas a la vez
+    import('rxjs').then(({ forkJoin }) => {
+      forkJoin(requests).subscribe({
+        next: (responses: any[]) => {
+          // Tomamos el ID del primer pedido creado para ir a pagar
+          const firstOrderId = responses[0].id;
+          alert('¡Pedido realizado con éxito! Redirigiendo al pago...');
+          this.cartService.clearGuestCart();
+          this.router.navigate(['/payment', firstOrderId]);
+        },
+        error: (err: any) => {
+          console.error(err);
+          alert('Error: ' + (err.error?.message || 'No se pudo procesar el pedido'));
+        }
+      });
     });
   }
 }

@@ -1,62 +1,164 @@
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-  <div class="container">
-    <a class="navbar-brand" href="#">Bumerak Store</a>
-    
-    <div class="ms-auto d-flex align-items-center gap-3">
-      @if (authService.isLoggedIn() && authService.isAdmin()) {
-        <a routerLink="/admin" class="btn btn-info text-white">Panel Admin</a>
-      }
+<!-- 1. HEADER -->
+<header class="site-header">
+  <!-- Fila Superior -->
+  <div class="header-top">
+    <a routerLink="/catalog" class="brand">
+      <i class="bi bi-bag-fill"></i>
+      <span>Bumerak</span>
+    </a>
 
-      @if (authService.isLoggedIn()) {
-        <a routerLink="/create-product" class="btn btn-success">➕ Nuevo Producto</a>
-        <a routerLink="/profile" class="btn btn-outline-light">👤 Mi Perfil</a>
-        <a routerLink="/request-store" class="btn btn-primary mb-3">+ Solicitar Nueva Tienda</a>
-      }
+    <div class="search-bar">
+      <i class="bi bi-search"></i>
+      <input type="text" placeholder="Buscar productos...">
+    </div>
 
-      <a routerLink="/cart" class="btn btn-outline-light">🛒 Carrito</a>
+    <div class="header-actions">
+      <!-- MENÚ DE USUARIO -->
+      <div class="user-menu">
+        <a href="#" class="user-link" (click)="toggleUserMenu($event)">
+          <i class="bi bi-person"></i> Mi cuenta <i class="bi bi-chevron-down" style="font-size: 0.7rem;"></i>
+        </a>
+        
+        <!-- DESPLEGABLE -->
+        @if (isUserMenuOpen) {
+          <div class="user-dropdown">
+            @if (authService.isLoggedIn()) {
+              <a routerLink="/profile" class="dropdown-item" (click)="isUserMenuOpen = false">Mi Perfil</a>
+              <a routerLink="/my-orders" class="dropdown-item" (click)="isUserMenuOpen = false">Mis Pedidos</a>
+              @if (authService.isAdmin()) {
+                <a routerLink="/admin" class="dropdown-item" (click)="isUserMenuOpen = false">Panel Admin</a>
+              }
+              <div class="dropdown-divider"></div>
+              <button class="dropdown-item text-danger" (click)="onLogout()">Cerrar Sesión</button>
+            } @else {
+              <a routerLink="/login" class="dropdown-item" (click)="isUserMenuOpen = false">Iniciar Sesión</a>
+              <a routerLink="/register" class="dropdown-item" (click)="isUserMenuOpen = false">Registrarse</a>
+            }
+          </div>
+        }
+      </div>
       
-      @if (authService.isLoggedIn()) {
-        <button class="btn btn-danger" (click)="onLogout()">Cerrar Sesión</button>
-      } @else {
-        <a routerLink="/login" class="btn btn-primary">Iniciar Sesión</a>
-      }
+      <a routerLink="/cart" class="cart-link">
+        <div class="cart-icon-wrapper">
+          <i class="bi bi-cart3"></i>
+          <span class="cart-badge">2</span>
+        </div>
+        Carrito
+      </a>
     </div>
   </div>
-</nav>
 
-<div class="container mt-5">
-  <h2 class="mb-4">Catálogo de Productos</h2>
-  
-  <div class="row row-cols-1 row-cols-md-3 g-4">
+  <!-- Fila Inferior (Menú) -->
+  <nav class="header-nav">
+    <a routerLink="/catalog" class="active"><i class="bi bi-house-door"></i> Inicio</a>
+    <a routerLink="/catalog"><i class="bi bi-grid"></i> Categorías</a>
+    <a routerLink="/my-store"><i class="bi bi-shop"></i> Tiendas</a>
+    <a routerLink="/catalog"><i class="bi bi-tag"></i> Ofertas</a>
+    <a routerLink="/catalog"><i class="bi bi-info-circle"></i> Sobre Bumerak</a>
+  </nav>
+</header>
+
+<!-- 2. BANNER HERO -->
+<section class="hero">
+  <div class="hero-content">
+    <h1>Bumerak <span class="text-warning">⚡</span></h1>
+    <h2>Compra más. Vive mejor.</h2>
+    <p>Tu marketplace de confianza, con múltiples tiendas, productos increíbles y las mejores ofertas.</p>
+    <a routerLink="/catalog" class="btn-hero">Descubrir tiendas <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="hero-image">
+    <img src="https://cdn-icons-png.flaticon.com/512/3081/3081559.png" alt="Carrito de compras">
+  </div>
+</section>
+
+<!-- 3. VENTAJAS -->
+<section class="features">
+  <div class="feature">
+    <i class="bi bi-truck"></i>
+    <div>
+      <h4>Envío rápido</h4>
+      <p>Recibe tu pedido en tiempo récord</p>
+    </div>
+  </div>
+  <div class="feature">
+    <i class="bi bi-shield-check"></i>
+    <div>
+      <h4>Compra segura</h4>
+      <p>Tus datos siempre protegidos</p>
+    </div>
+  </div>
+  <div class="feature">
+    <i class="bi bi-headset"></i>
+    <div>
+      <h4>Atención 24/7</h4>
+      <p>Estamos aquí para ayudarte</p>
+    </div>
+  </div>
+  <div class="feature">
+    <i class="bi bi-shop"></i>
+    <div>
+      <h4>Múltiples tiendas</h4>
+      <p>Apoya a tus tiendas favoritas</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. CATÁLOGO DE PRODUCTOS -->
+<section class="products-section">
+  <div class="section-header">
+    <h2><i class="bi bi-star-fill text-warning"></i> Productos Destacados</h2>
+    <a routerLink="/catalog" class="btn-view-all">Ver todo <i class="bi bi-arrow-right"></i></a>
+  </div>
+
+  <div class="products-grid">
     @for (product of products; track product.id) {
-      <div class="col">
-        <div class="card h-100 shadow-sm">
-          <div class="card-body text-center">
-            
-            <!-- AQUÍ ESTÁ LA MAGIA DE LA IMAGEN -->
-            @if (product.imageUrl) {
-              <img [src]="product.imageUrl.startsWith('http') ? product.imageUrl : 'http://localhost:8080' + product.imageUrl" 
-                   class="card-img-top mb-3" 
-                   style="height: 150px; object-fit: cover;" 
-                   alt="Imagen del producto">
-            } @else {
-              <div class="fs-1 mb-3">📦</div>
-            }
+      <div class="product-card">
+        
+        <div class="product-image">
+          @if (product.imageUrl) {
+            <img [src]="product.imageUrl.startsWith('http') ? product.imageUrl : 'http://localhost:8080' + product.imageUrl" alt="Imagen del producto">
+          } @else {
+            <i class="bi bi-box-seam placeholder-icon"></i>
+          }
+        </div>
 
-            <h5 class="card-title">{{ product.name }}</h5>
-            <p class="card-text text-muted">{{ product.description }}</p>
-            <h4 class="text-success">{{ product.precio | currency:'EUR' }}</h4>
-            <p class="text-muted small">Stock: {{ product.stock }}</p>
-            <button class="btn btn-warning w-100" (click)="addToCart(product)">
-               Añadir al carrito
+        <div class="product-info">
+          <h3>{{ product.name }}</h3>
+          <p class="desc">{{ product.description }}</p>
+          
+          <div class="product-footer">
+            <span class="price">{{ product.precio | currency:'EUR' }}</span>
+            <button class="btn-add" (click)="addToCart(product)" title="Añadir al carrito">
+              <i class="bi bi-cart-plus"></i>
             </button>
           </div>
         </div>
       </div>
     } @empty {
-      <div class="col-12 text-center mt-5">
-        <p class="fs-4 text-muted">No hay productos disponibles.</p>
+      <div class="empty-products">
+        <h3>No hay productos en esta tienda.</h3>
       </div>
     }
   </div>
-</div>
+</section>
+
+<!-- 5. FOOTER -->
+<footer class="site-footer">
+  <div class="footer-content">
+    <div class="brand">
+      <i class="bi bi-bag-fill"></i> Bumerak
+    </div>
+    <div class="footer-links">
+      <a routerLink="/catalog">Contacto</a>
+      <a routerLink="/catalog">Términos y condiciones</a>
+      <a routerLink="/catalog">Política de privacidad</a>
+      <a routerLink="/catalog">Ayuda</a>
+    </div>
+    <div class="footer-social">
+      <a href="#"><i class="bi bi-facebook"></i></a>
+      <a href="#"><i class="bi bi-instagram"></i></a>
+      <a href="#"><i class="bi bi-youtube"></i></a>
+      <a href="#"><i class="bi bi-twitter-x"></i></a>
+    </div>
+  </div>
+</footer>

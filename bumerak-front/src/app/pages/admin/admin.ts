@@ -1,7 +1,7 @@
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
+import { AdminService, StoreResponse } from '../../services/admin';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { AdminService, StoreResponse } from '../../services/admin';
 
 @Component({
   selector: 'app-admin',
@@ -34,39 +34,54 @@ export class AdminComponent implements OnInit {
   loadStores() {
     this.adminService.getAllStores().subscribe({
       next: (data) => { this.stores = data; this.cdr.detectChanges(); },
-      error: (err) => console.error(err)
+      error: (err: any) => console.error(err)
     });
   }
 
   loadUsers() {
     this.adminService.getAllUsers().subscribe({
       next: (data) => { this.users = data; this.cdr.detectChanges(); },
-      error: (err) => console.error(err)
+      error: (err: any) => console.error(err)
     });
   }
 
   loadProducts() {
     this.adminService.getAllProducts().subscribe({
       next: (data) => { this.products = data; this.cdr.detectChanges(); },
-      error: (err) => console.error(err)
+      error: (err: any) => console.error(err)
     });
   }
 
-  // ESTA ES LA FUNCIÓN QUE FALTABA O TENÍA OTRO NOMBRE
   approveStore(id: number) {
     this.adminService.approveStore(id).subscribe({
       next: () => {
         alert('Tienda aprobada');
         this.loadStores();
       },
-      error: (err) => alert('Error al aprobar')
+      error: (err: any) => alert('Error al aprobar')
     });
   }
 
   toggleUser(id: number) {
     this.adminService.toggleUserStatus(id).subscribe({
       next: () => this.loadUsers(),
-      error: (err) => alert('Error al cambiar estado del usuario')
+      error: (err: any) => alert('Error al cambiar estado del usuario')
+    });
+  }
+
+  // AQUÍ VA EL MÉTODO DEL COMPONENTE
+  changeRole(userId: number, event: any) {
+    const newRole = event.target.value;
+    
+    this.adminService.updateUserRole(userId, newRole).subscribe({
+      next: () => {
+        alert('Rol actualizado correctamente. El usuario debe volver a loguearse para aplicar los cambios.');
+        this.loadUsers(); 
+      },
+      error: (err: any) => {
+        console.error(err);
+        alert('Error al actualizar el rol: ' + (err.error?.message || 'Revisa la consola'));
+      }
     });
   }
 }

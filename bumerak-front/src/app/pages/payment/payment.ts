@@ -50,4 +50,5 @@ export class PaymentComponent implements OnInit {
       });
     }, 2000);
   }
+  
 }

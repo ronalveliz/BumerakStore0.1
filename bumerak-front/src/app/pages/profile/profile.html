@@ -1,62 +1,128 @@
-<div class="container mt-5">
-  <div class="row">
-    <!-- Columna Izquierda: Datos del Usuario -->
-    <div class="col-md-4">
-      <div class="card shadow mb-4">
-        <div class="card-header bg-dark text-white">
-          <h4>Mi Perfil</h4>
-        </div>
-        <div class="card-body">
-          @if (profile) {
-            <p><strong>Nombre:</strong> {{ profile.nombre }}</p>
-            <p><strong>Email:</strong> {{ profile.email }}</p>
-            <p><strong>Rol:</strong> <span class="badge bg-primary">{{ profile.rol }}</span></p>
-            <hr>
-            <a routerLink="/catalog" class="btn btn-outline-primary w-100 mb-2">Ir al Catálogo</a>
-            
-            <!-- BOTÓN DE CREAR TIENDA (Solo si es USER o TIENDA) -->
-            @if (profile.rol === 'USER' || profile.rol === 'TIENDA') {
-              <a routerLink="/request-store" class="btn btn-success w-100">➕ Crear Nueva Tienda</a>
-            }
-          }
-        </div>
+<div class="dashboard-container">
+  
+  <!-- COLUMNA IZQUIERDA: PERFIL DEL USUARIO -->
+  <aside class="sidebar">
+    <div class="profile-card">
+      <div class="avatar">
+        <i class="bi bi-person-circle"></i>
       </div>
-    </div>
-
-    <!-- Columna Derecha: Tiendas y Pedidos -->
-    <div class="col-md-8">
+      <h2>{{ profile?.nombre }}</h2>
+      <p class="email">{{ profile?.email }}</p>
+      <span class="role-badge">{{ profile?.rol }}</span>
       
-      <!-- SECCIÓN MIS TIENDAS -->
-      @if (profile?.rol === 'TIENDA' || profile?.rol === 'ADMIN') {
-        <h3 class="mb-3">Mis Tiendas</h3>
-        <div class="row">
-          @for (store of myStores; track store.id) {
-            <div class="col-md-6 mb-3">
-              <div class="card shadow-sm h-100">
-                <div class="card-body">
-                  <h5 class="card-title">{{ store.name }}</h5>
-                  <p class="card-text small text-muted">{{ store.description }}</p>
-                  <div class="d-grid gap-2">
-                    <a [routerLink]="['/store', store.id]" class="btn btn-outline-primary btn-sm">Ver Catálogo</a>
-                    <a [routerLink]="['/store', store.id, 'employees']" class="btn btn-outline-dark btn-sm">Gestionar Empleados</a>
-                  </div>
-                </div>
-              </div>
-            </div>
-          } @empty {
-            <div class="col-12">
-              <div class="alert alert-info">Aún no tienes tiendas. ¡Solicita una arriba!</div>
-            </div>
-          }
-        </div>
-      }
-
-      <!-- SECCIÓN HISTORIAL DE COMPRAS (Próximamente) -->
-      <h3 class="mt-4 mb-3">Mis Pedidos</h3>
-      <div class="alert alert-secondary">
-        Aquí aparecerá tu historial de compras. (En construcción)
+      <div class="sidebar-actions">
+        <a routerLink="/catalog" class="btn-outline"><i class="bi bi-shop"></i> Ir al Catálogo</a>
+        <a routerLink='my-orders' class="btn-outline"><i class="bi bi-bag-check"></i> Mis Pedidos</a>
+        
+        @if (profile?.rol === 'USER' || profile?.rol === 'TIENDA') {
+          <a routerLink="/request-store" class="btn-primary"><i class="bi bi-plus-circle"></i> Crear Nueva Tienda</a>
+        }
       </div>
-
     </div>
-  </div>
+  </aside>
+
+  <!-- COLUMNA DERECHA: PANEL DE CONTROL -->
+  <main class="main-content">
+    
+    <!-- SECCIÓN MIS TIENDAS -->
+    <div class="section-header">
+      <h2><i class="bi bi-shop-window text-primary"></i> Mis Tiendas</h2>
+      @if (myStores.length > 0) {
+        <a routerLink="/create-product" class="btn-action"><i class="bi bi-box-seam"></i> Añadir Producto</a>
+        <a routerLink="/import-products" class="btn-outline sm" style="border-color: #10b981; color: #10b981;">
+          <i class="bi bi-file-earmark-excel"></i> Importar Excel
+        </a>
+      }
+    </div>
+
+    @if (myStores.length > 0) {
+      <div class="stores-grid">
+        @for (store of myStores; track store.id) {
+          <div class="store-card">
+            <div class="store-header">
+              <h3>{{ store.name }}</h3>
+              <span class="status-badge" [ngClass]="{'active': store.status === 'ACTIVE', 'pending': store.status === 'PENDING_APPROVAL'}">
+                {{ store.status }}
+              </span>
+            </div>
+            <p class="store-desc">{{ store.description }}</p>
+            
+            <div class="store-actions">
+              <a [routerLink]="['/store', store.id]" class="btn-outline sm">Ver Catálogo</a>
+              <a [routerLink]="['/store', store.id, 'employees']" class="btn-dark sm">Gestionar Empleados</a>
+            </div>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="empty-state">
+        <i class="bi bi-shop"></i>
+        <h3>Aún no tienes tiendas</h3>
+        <p>Haz clic en "Crear Nueva Tienda" para empezar a vender.</p>
+      </div>
+    }
+
+    <!-- SECCIÓN RESUMEN DE PRODUCTOS -->
+    @if (myStores.length > 0 && profile?.rol !== 'USER') {
+      <div class="section-header mt-5">
+        <h2><i class="bi bi-box-seam text-warning"></i> Mis Productos</h2>
+      </div>
+      
+      <div class="table-container">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Precio</th>
+              <th>Stock</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (prod of myProducts; track prod.id) {
+              <tr>
+                <td class="prod-name">
+                  @if (prod.imageUrl) {
+                    <img [src]="prod.imageUrl.startsWith('http') ? prod.imageUrl : 'http://localhost:8080' + prod.imageUrl">
+                  } @else {
+                    <i class="bi bi-box text-muted"></i>
+                  }
+                  {{ prod.name }}
+                </td>
+                <td>{{ prod.precio | currency:'EUR' }}</td>
+                <td>{{ prod.stock }} uds.</td>
+                <td>
+                  @if (prod.disponible) {
+                    <span class="status-badge active">Publicado</span>
+                  } @else {
+                    <span class="status-badge pending">Oculto</span>
+                  }
+                </td>
+                <td class="action-buttons">
+                  <!-- Botón Publicar / Ocultar -->
+                  <button class="btn-icon text-warning" (click)="toggleProductStatus(prod.id)" title="Publicar/Ocultar">
+                    <i class="bi" [ngClass]="prod.disponible ? 'bi-eye-slash' : 'bi-eye'"></i>
+                  </button>
+                  
+                  <!-- Botón Editar -->
+                  <button class="btn-icon text-primary" (click)="editProduct(prod.id)" title="Editar">
+                    <i class="bi bi-pencil-square"></i>
+                  </button>
+                  
+                  <!-- Botón Eliminar -->
+                  <button class="btn-icon text-danger" (click)="deleteProduct(prod.id)" title="Eliminar">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="text-center py-4 text-muted">No hay productos creados aún.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+  </main>
 </div>

@@ -77,4 +77,25 @@ public class CartService {
 
         return cartMapper.toResponse(cart);
     }
+
+    @Transactional
+    public CartResponse updateItemQuantity(Long productId, Integer cantidad) {
+        User user = accessService.getCurrentUser();
+        ShoppingCart cart = cartRepository.findByUserId(user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Carrito no encontrado"));
+
+        CartItem item = cart.getItems().stream()
+                .filter(i -> i.getProduct().getId().equals(productId))
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado en el carrito"));
+
+        if (cantidad <= 0) {
+            cart.getItems().remove(item);
+        } else {
+            item.setCantidad(cantidad);
+        }
+
+        cartRepository.save(cart);
+        return cartMapper.toResponse(cart);
+    }
 }

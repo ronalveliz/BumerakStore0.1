@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 
 @Service()
 export class CartService {
+  
   private apiUrl = 'http://localhost:8080/api/cart';
   private http = inject(HttpClient);
 
@@ -38,7 +39,8 @@ export class CartService {
         productName: product.name,
         precio: product.precio,
         imageUrl: product.imageUrl,
-        storeId: product.storeId,
+        // ¡ESTA ES LA LÍNEA CRÍTICA! Debe guardar el storeId
+        storeId: product.storeId, 
         cantidad: 1
       });
     }
@@ -53,5 +55,9 @@ export class CartService {
 
   clearGuestCart() {
     localStorage.removeItem('guestCart');
+  }
+
+  updateItemQuantity(productId: number, cantidad: number): Observable<any> {
+    return this.http.put<any>(`${this.apiUrl}/items/${productId}?cantidad=${cantidad}`, {});
   }
 }

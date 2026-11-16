@@ -1,0 +1,52 @@
+<div class="orders-page">
+  <div class="orders-header">
+    <h2>Mis Pedidos</h2>
+    <a routerLink="/profile" class="btn-back"><i class="bi bi-arrow-left"></i> Volver al Perfil</a>
+  </div>
+
+  @if (orders.length > 0) {
+    <div class="orders-list">
+      @for (order of orders; track order.id) {
+        <div class="order-card">
+          
+          <div class="order-header">
+            <div>
+              <h4>Pedido #{{ order.id }}</h4>
+              <span class="order-date">{{ order.createdAt | date:'dd MMM yyyy, HH:mm' }}</span>
+            </div>
+            <div class="order-status" [ngClass]="order.status.toLowerCase()">
+              {{ order.status }}
+            </div>
+          </div>
+
+          <div class="order-body">
+            <div class="order-products">
+              @for (item of order.items; track item.id) {
+                <div class="order-product-item">
+                  <span>{{ item.cantidad }}x {{ item.productName }}</span>
+                  <span>{{ item.subtotal | currency:'EUR' }}</span>
+                </div>
+              }
+            </div>
+            
+            <div class="order-summary">
+              <div class="order-total">
+                <span>Total</span>
+                <strong>{{ order.total | currency:'EUR' }}</strong>
+              </div>
+              <a [routerLink]="['/store', order.storeId]" class="btn-view-store">Ver Tienda</a>
+            </div>
+          </div>
+          
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="empty-orders">
+      <i class="bi bi-bag-x"></i>
+      <h3>Aún no has realizado ningún pedido</h3>
+      <p>¡Explora el catálogo y encuentra algo que te guste!</p>
+      <a routerLink="/catalog" class="btn-primary">Ir al Catálogo</a>
+    </div>
+  }
+</div>

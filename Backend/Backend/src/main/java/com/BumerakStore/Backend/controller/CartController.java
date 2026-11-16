@@ -24,4 +24,12 @@ public class CartController {
     public ResponseEntity<CartResponse> addItem(@Valid @RequestBody AddCartItemRequest request) {
         return ResponseEntity.ok(cartService.addItem(request));
     }
+
+    @PutMapping("/items/{productId}")
+    public ResponseEntity<CartResponse> updateItemQuantity(
+            @PathVariable Long productId,
+            @RequestParam Integer cantidad) {
+        return ResponseEntity.ok(cartService.updateItemQuantity(productId, cantidad));
+    }
+
 }

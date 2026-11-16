@@ -69,4 +69,20 @@ public class AdminController {
         userRepository.save(user);
         return ResponseEntity.ok("Estado del usuario actualizado");
     }
+
+    @PutMapping("/users/{id}/role")
+    @Transactional
+    public ResponseEntity<?> updateUserRole(@PathVariable Long id, @RequestParam String role) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+
+        try {
+            // Convertimos el string al Enum (USER, TIENDA, EMPLEADO, ADMIN)
+            user.setRol(com.BumerakStore.Backend.domain.enums.RolName.valueOf(role.toUpperCase()));
+            userRepository.save(user);
+            return ResponseEntity.ok(java.util.Map.of("message", "Rol actualizado correctamente"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", "Rol no válido"));
+        }
+    }
 }

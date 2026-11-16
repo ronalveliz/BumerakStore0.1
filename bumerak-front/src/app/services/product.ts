@@ -25,4 +25,8 @@ export class ProductService {
   getProductsByStore(storeId: number): Observable<Product[]> {
     return this.http.get<Product[]>(`${this.apiUrl}/store/${storeId}`);
   }
+
+  deleteProduct(productId: number): Observable<any> {
+    return this.http.delete(`http://localhost:8080/api/products/${productId}`);
+  }
 }

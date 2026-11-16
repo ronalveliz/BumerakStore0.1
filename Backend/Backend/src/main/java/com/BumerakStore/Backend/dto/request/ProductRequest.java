@@ -16,5 +16,6 @@ public record ProductRequest(
         @NotNull @DecimalMin(value = "0.0", inclusive = true) BigDecimal precio,
         @NotNull @PositiveOrZero Integer stock,
         @NotNull Long storeId,
-        Long categoryId
+        Long categoryId,
+        String imageUrl
 ) {}

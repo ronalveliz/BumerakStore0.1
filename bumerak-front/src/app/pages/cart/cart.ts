@@ -25,9 +25,9 @@ export class CartComponent implements OnInit {
     this.loadCart();
   }
 
-  loadCart() {
+    loadCart() {
     if (this.isGuest) {
-      // Si es invitado, leemos del localStorage
+      // Invitado: leemos del localStorage
       const guestCart = this.cartService.getGuestCart();
       this.cart = {
         items: guestCart,
@@ -35,7 +35,7 @@ export class CartComponent implements OnInit {
       };
       this.cdr.detectChanges();
     } else {
-      // Si está logueado, llamamos a la API normal
+      // Logueado: leemos del backend
       this.cartService.getCart().subscribe({
         next: (data: any) => {
           this.cart = data;
@@ -48,17 +48,8 @@ export class CartComponent implements OnInit {
     }
   }
 
-  removeItem(productId: number) {
-    if (this.isGuest) {
-      this.cartService.removeGuestItem(productId);
-      this.loadCart(); // Recargamos la vista
-    } else {
-      // Si tuvieras endpoint de borrar en el backend, lo llamarías aquí
-      alert('Para eliminar productos, contacta con soporte (o implementa el endpoint DELETE).');
-    }
-  }
 
-    checkout() {
+  checkout() {
     if (this.isGuest) {
       // Si es invitado, lo mandamos al checkout de invitados (lo haremos luego)
       this.router.navigate(['/guest-checkout']);
@@ -73,6 +64,70 @@ export class CartComponent implements OnInit {
         },
         error: (err: any) => alert('Error: ' + (err.error?.message || 'Revisa tu carrito'))
       });
+    }
+  }
+
+     increaseQty(productId: number) {
+    const item = this.cart.items.find((i: any) => i.productId === productId);
+    if (!item) return;
+
+    const newQty = item.cantidad + 1;
+
+    if (this.isGuest) {
+      // LÓGICA PARA INVITADO: Solo modificamos el localStorage
+      const cart = this.cartService.getGuestCart();
+      const guestItem = cart.find(i => i.productId === productId);
+      if (guestItem) {
+        guestItem.cantidad = newQty;
+        localStorage.setItem('guestCart', JSON.stringify(cart));
+        this.loadCart(); // Recargamos la vista
+      }
+    } else {
+      // LÓGICA PARA LOGUEADO: Llamamos al backend
+      this.cartService.updateItemQuantity(productId, newQty).subscribe({
+        next: () => this.loadCart(),
+        error: (err) => alert('Error al actualizar cantidad')
+      });
+    }
+  }
+
+  decreaseQty(productId: number) {
+    const item = this.cart.items.find((i: any) => i.productId === productId);
+    if (!item) return;
+
+    const newQty = item.cantidad - 1;
+
+    if (newQty <= 0) {
+      this.removeItem(productId); // Si llega a 0, lo borramos
+      return;
+    }
+
+    if (this.isGuest) {
+      // LÓGICA PARA INVITADO
+      const cart = this.cartService.getGuestCart();
+      const guestItem = cart.find(i => i.productId === productId);
+      if (guestItem) {
+        guestItem.cantidad = newQty;
+        localStorage.setItem('guestCart', JSON.stringify(cart));
+        this.loadCart();
+      }
+    } else {
+      // LÓGICA PARA LOGUEADO
+      this.cartService.updateItemQuantity(productId, newQty).subscribe({
+        next: () => this.loadCart(),
+        error: (err) => alert('Error al actualizar cantidad')
+      });
+    }
+  }
+
+  removeItem(productId: number) {
+    if (this.isGuest) {
+      // LÓGICA PARA INVITADO
+      this.cartService.removeGuestItem(productId);
+      this.loadCart();
+    } else {
+      // LÓGICA PARA LOGUEADO (si tuviéramos endpoint de borrar)
+      alert('Para eliminar productos, contacta con soporte (o implementa el endpoint DELETE).');
     }
   }
 }
