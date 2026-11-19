@@ -1,6 +1,7 @@
 package com.BumerakStore.Backend.repository;
 
 import com.BumerakStore.Backend.domain.entity.User;
+import com.BumerakStore.Backend.domain.enums.RolName;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -13,4 +14,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     // Para validar en el registro si el email ya existe
     boolean existsByEmail(String email);
+
+    boolean existsByRolAndEnabledTrue(RolName rol);
 }

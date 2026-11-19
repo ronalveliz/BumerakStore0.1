@@ -13,7 +13,7 @@ import java.util.List;
 @Table(name = "orders")
 @Getter @Setter
 @NoArgsConstructor @AllArgsConstructor @Builder
-@ToString(exclude = {"user", "store", "items"})
+@ToString(exclude = {"user", "store", "items", "guestCheckoutHash"})
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class Order {
 
@@ -28,6 +28,13 @@ public class Order {
 
     @Column(name = "guest_email")
     private String guestEmail;
+
+    @Column(name = "guest_checkout_hash", length = 64)
+    private String guestCheckoutHash;
+
+    @Column(name = "currency_code", nullable = false, length = 3)
+    @Builder.Default
+    private String currencyCode = "EUR";
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "store_id", nullable = false)

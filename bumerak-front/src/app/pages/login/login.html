@@ -1,29 +1,46 @@
-<div class="login-container">
-  <div class="login-card">
-    <h2>Iniciar Sesión</h2>
-    
-    <form (ngSubmit)="onLogin()">
+﻿<div class="login-container">
+  <div class="auth-card">
+    <span class="auth-icon"><i class="bi bi-person-lock"></i></span>
+    <h2>Bienvenido de nuevo</h2>
+    <p class="auth-description">
+      Accede a tu cuenta para seguir comprando y gestionar tus pedidos.
+    </p>
+    <form #loginForm="ngForm" (ngSubmit)="onLogin()">
       <div class="form-group">
-        <label>Email</label>
-        <input type="email" [(ngModel)]="credentials.email" name="email" required placeholder="tu@email.com">
+        <label for="login-email">Correo electrónico</label
+        ><input
+          id="login-email"
+          type="email"
+          [(ngModel)]="credentials.email"
+          name="email"
+          required
+          email
+          autocomplete="email"
+          placeholder="tu@email.com"
+        />
       </div>
-      
       <div class="form-group">
-        <label>Contraseña</label>
-        <input type="password" [(ngModel)]="credentials.password" name="password" required placeholder="********">
+        <label for="login-password">Contraseña</label
+        ><input
+          id="login-password"
+          type="password"
+          [(ngModel)]="credentials.password"
+          name="password"
+          required
+          autocomplete="current-password"
+          placeholder="Tu contraseña"
+        />
       </div>
-
       @if (errorMessage) {
-        <p class="error">{{ errorMessage }}</p>
+        <p class="error" role="alert">{{ errorMessage }}</p>
       }
-      <!-- ... dentro de la tarjeta de login ... -->
-      <button type="submit" class="btn btn-primary w-100 mb-3">Entrar</button>
-
-      <div class="text-center mt-3">
-  <span class="text-muted">¿No tienes cuenta? </span>
-  <button type="button" class="btn btn-link p-0 text-decoration-none" (click)="goToRegister()">Regístrate aquí</button>
-</div>
-
+      <button type="submit" class="btn btn-primary w-100" [disabled]="loginForm.invalid">
+        Iniciar sesión <i class="bi bi-arrow-right ms-2"></i>
+      </button>
+      <div class="auth-footnote">
+        ¿Todavía no tienes cuenta?
+        <button type="button" class="btn btn-link p-0" (click)="goToRegister()">Regístrate</button>
+      </div>
     </form>
   </div>
 </div>

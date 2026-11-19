@@ -6,5 +6,6 @@ public record StoreResponse(
         String description,
         String imageUrl,
         Long ownerId,
-        String status
+        String status,
+        String whatsappNumber
 ) {}

@@ -1,87 +1,194 @@
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
-import { AdminService, StoreResponse } from '../../services/admin';
+import { CatalogCurrency } from '../../services/catalog-currency';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ElementRef, ViewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-
+import { forkJoin, Observable } from 'rxjs';
+import { AdminService, StoreResponse } from '../../services/admin';
+import { Auth } from '../../services/auth';
+type Tab = 'overview' | 'stores' | 'users' | 'products';
+interface AdminUser {
+  id: number;
+  nombre: string;
+  email: string;
+  rol: string;
+}
+interface AdminProduct {
+  id: number;
+  name: string;
+  precio: number;
+  stock: number;
+  storeId: number;
+  disponible: boolean;
+}
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './admin.html',
-  styleUrl: './admin.css'
+  styleUrl: './admin.css',
 })
 export class AdminComponent implements OnInit {
-  private adminService = inject(AdminService);
+  readonly catalogCurrency = inject(CatalogCurrency);
+  @ViewChild('confirmation') set confirmation(ref: ElementRef<HTMLDialogElement> | undefined) {
+    if (ref && !ref.nativeElement.open) ref.nativeElement.showModal();
+  }
+  private api = inject(AdminService);
   private cdr = inject(ChangeDetectorRef);
-
-  activeTab: string = 'stores';
-
+  readonly auth = inject(Auth);
+  activeTab: Tab = 'overview';
   stores: StoreResponse[] = [];
-  users: any[] = [];
-  products: any[] = [];
-
-  ngOnInit(): void {
-    this.loadStores();
+  users: AdminUser[] = [];
+  products: AdminProduct[] = [];
+  search = '';
+  filter = '';
+  loading = false;
+  loaded = false;
+  busy = false;
+  message = '';
+  error = '';
+  pending: { title: string; description: string; action: () => void } | null = null;
+  readonly tabs: { id: Tab; label: string; icon: string }[] = [
+    { id: 'overview', label: 'Vista general', icon: 'bi-grid-1x2' },
+    { id: 'stores', label: 'Tiendas', icon: 'bi-shop' },
+    { id: 'users', label: 'Usuarios y permisos', icon: 'bi-people' },
+    { id: 'products', label: 'Productos', icon: 'bi-box-seam' },
+  ];
+  get title() {
+    return this.tabs.find((t) => t.id === this.activeTab)!.label;
   }
-
-  setTab(tab: string) {
+  get pendingStores() {
+    return this.stores.filter((s) => s.status === 'PENDING_APPROVAL');
+  }
+  get activeStores() {
+    return this.stores.filter((s) => s.status === 'ACTIVE').length;
+  }
+  get lowStock() {
+    return this.products.filter((p) => p.stock <= 5).length;
+  }
+  private matches(...values: unknown[]) {
+    return values.join(' ').toLocaleLowerCase().includes(this.search.trim().toLocaleLowerCase());
+  }
+  get filteredStores() {
+    return this.stores.filter(
+      (s) => this.matches(s.name, s.id, s.ownerId) && (!this.filter || s.status === this.filter),
+    );
+  }
+  get filteredUsers() {
+    return this.users.filter(
+      (u) => this.matches(u.nombre, u.email, u.id) && (!this.filter || u.rol === this.filter),
+    );
+  }
+  get filteredProducts() {
+    return this.products.filter(
+      (p) =>
+        this.matches(p.name, p.id, p.storeId) &&
+        (!this.filter || (this.filter === 'low' ? p.stock <= 5 : p.disponible)),
+    );
+  }
+  get resultCount() {
+    return this.activeTab === 'stores'
+      ? this.filteredStores.length
+      : this.activeTab === 'users'
+        ? this.filteredUsers.length
+        : this.filteredProducts.length;
+  }
+  ngOnInit() {
+    this.refresh();
+  }
+  setTab(tab: Tab) {
     this.activeTab = tab;
-    if (tab === 'stores') this.loadStores();
-    if (tab === 'users') this.loadUsers();
-    if (tab === 'products') this.loadProducts();
+    this.search = '';
+    this.filter = '';
   }
-
-  loadStores() {
-    this.adminService.getAllStores().subscribe({
-      next: (data) => { this.stores = data; this.cdr.detectChanges(); },
-      error: (err: any) => console.error(err)
-    });
+  storeName(id: number) {
+    return this.stores.find((s) => s.id === id)?.name || `Tienda #${id}`;
   }
-
-  loadUsers() {
-    this.adminService.getAllUsers().subscribe({
-      next: (data) => { this.users = data; this.cdr.detectChanges(); },
-      error: (err: any) => console.error(err)
-    });
+  statusLabel(status: string) {
+    return (
+      (
+        {
+          ACTIVE: 'Activa',
+          PENDING_APPROVAL: 'Pendiente',
+          REJECTED: 'Rechazada',
+          SUSPENDED: 'Suspendida',
+        } as Record<string, string>
+      )[status] || status
+    );
   }
-
-  loadProducts() {
-    this.adminService.getAllProducts().subscribe({
-      next: (data) => { this.products = data; this.cdr.detectChanges(); },
-      error: (err: any) => console.error(err)
-    });
-  }
-
-  approveStore(id: number) {
-    this.adminService.approveStore(id).subscribe({
-      next: () => {
-        alert('Tienda aprobada');
-        this.loadStores();
+  refresh() {
+    this.loading = true;
+    this.error = '';
+    forkJoin({
+      stores: this.api.getAllStores(),
+      users: this.api.getAllUsers(),
+      products: this.api.getAllProducts(),
+    }).subscribe({
+      next: (data) => {
+        this.stores = data.stores;
+        this.users = data.users;
+        this.products = data.products;
+        this.loading = false;
+        this.loaded = true;
+        this.cdr.markForCheck();
       },
-      error: (err: any) => alert('Error al aprobar')
-    });
-  }
-
-  toggleUser(id: number) {
-    this.adminService.toggleUserStatus(id).subscribe({
-      next: () => this.loadUsers(),
-      error: (err: any) => alert('Error al cambiar estado del usuario')
-    });
-  }
-
-  // AQUÍ VA EL MÉTODO DEL COMPONENTE
-  changeRole(userId: number, event: any) {
-    const newRole = event.target.value;
-    
-    this.adminService.updateUserRole(userId, newRole).subscribe({
-      next: () => {
-        alert('Rol actualizado correctamente. El usuario debe volver a loguearse para aplicar los cambios.');
-        this.loadUsers(); 
+      error: () => {
+        this.loading = false;
+        this.error = 'No se pudo cargar el panel. Comprueba tu conexión y vuelve a intentarlo.';
+        this.cdr.markForCheck();
       },
-      error: (err: any) => {
-        console.error(err);
-        alert('Error al actualizar el rol: ' + (err.error?.message || 'Revisa la consola'));
-      }
+    });
+  }
+  approveStore(store: StoreResponse) {
+    this.pending = {
+      title: 'Aprobar tienda',
+      description: `¿Aprobar «${store.name}»? La tienda podrá empezar a operar en Bumerak.`,
+      action: () => this.run(this.api.approveStore(store.id), 'Tienda aprobada correctamente.'),
+    };
+  }
+  toggleUser(user: AdminUser) {
+    this.pending = {
+      title: 'Cambiar acceso del usuario',
+      description: `Se invertirá el acceso de ${user.nombre || user.email}: si está activo se bloqueará y, si está bloqueado, se activará. El estado actual no está disponible.`,
+      action: () => this.run(this.api.toggleUserStatus(user.id), 'Acceso del usuario actualizado.'),
+    };
+  }
+  changeRole(user: AdminUser, event: Event) {
+    const select = event.target as HTMLSelectElement;
+    const role = select.value;
+    select.value = user.rol;
+    if (role === user.rol) return;
+    this.pending = {
+      title: 'Actualizar permisos',
+      description: `¿Cambiar el rol de ${user.nombre || user.email} de ${user.rol} a ${role}? El usuario deberá iniciar sesión de nuevo.`,
+      action: () =>
+        this.run(
+          this.api.updateUserRole(user.id, role),
+          'Rol actualizado. El usuario debe volver a iniciar sesión.',
+        ),
+    };
+  }
+  confirm() {
+    const action = this.pending?.action;
+    this.pending = null;
+    action?.();
+  }
+  private run(request: Observable<unknown>, success: string) {
+    this.busy = true;
+    this.error = '';
+    this.message = '';
+    request.subscribe({
+      next: () => {
+        this.busy = false;
+        this.message = success;
+        this.refresh();
+      },
+      error: () => {
+        this.busy = false;
+        this.error = 'No se pudo completar la acción. Comprueba tus permisos e inténtalo de nuevo.';
+        this.cdr.markForCheck();
+      },
     });
   }
 }

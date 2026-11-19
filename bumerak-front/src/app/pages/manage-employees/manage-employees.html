@@ -1,11 +1,7 @@
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-  <div class="container">
-    <a class="navbar-brand" href="#">Bumerak Store</a>
-    <a routerLink="/my-store" class="btn btn-outline-light">Volver a Mis Tiendas</a>
-  </div>
-</nav>
-
-<div class="container mt-5">
+﻿<div class="container mt-5 form-page">
+  <a routerLink="/profile" class="back-link"
+    ><i class="bi bi-arrow-left"></i> Volver a mi espacio</a
+  >
   <div class="row">
     <!-- Formulario para contratar -->
     <div class="col-md-5">
@@ -17,12 +13,22 @@
           <form [formGroup]="employeeForm" (ngSubmit)="onSubmit()">
             <div class="mb-3">
               <label class="form-label">Email del Usuario registrado</label>
-              <input type="email" class="form-control" formControlName="email" placeholder="empleado@test.com">
+              <input
+                type="email"
+                class="form-control"
+                formControlName="email"
+                placeholder="empleado@test.com"
+              />
               <small class="text-muted">El usuario debe estar registrado en la plataforma.</small>
             </div>
             <div class="mb-3">
               <label class="form-label">Puesto / Cargo</label>
-              <input type="text" class="form-control" formControlName="position" placeholder="Ej: Vendedor, Almacén...">
+              <input
+                type="text"
+                class="form-control"
+                formControlName="position"
+                placeholder="Ej: Vendedor, Almacén..."
+              />
             </div>
             <button type="submit" class="btn btn-success w-100" [disabled]="employeeForm.invalid">
               Añadir a la Plantilla

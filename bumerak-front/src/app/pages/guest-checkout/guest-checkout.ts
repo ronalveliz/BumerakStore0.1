@@ -1,79 +1,68 @@
-import { Component, inject, ChangeDetectorRef } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import { CatalogCurrency } from '../../services/catalog-currency';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
+import { firstValueFrom } from 'rxjs';
 import { CartService } from '../../services/cart';
+import { GuestOrder, GuestPayment } from '../../services/guest-payment';
 
 @Component({
   selector: 'app-guest-checkout',
-  standalone: true,
   imports: [ReactiveFormsModule, CommonModule],
   templateUrl: './guest-checkout.html',
-  styleUrl: './guest-checkout.css'
+  styleUrl: './guest-checkout.css',
 })
 export class GuestCheckoutComponent {
-  private fb = inject(FormBuilder);
-  private http = inject(HttpClient);
-  private router = inject(Router);
-  private cartService = inject(CartService);
+  readonly catalogCurrency = inject(CatalogCurrency);
+  private readonly fb = inject(FormBuilder);
+  private readonly router = inject(Router);
+  private readonly cartService = inject(CartService);
+  private readonly payment = inject(GuestPayment);
+  private readonly cdr = inject(ChangeDetectorRef);
 
-  guestCart: any[] = this.cartService.getGuestCart();
-  isProcessing = false; // <-- Añade esto en la clase
-  // ... y en confirmOrder() ...
-  
-
-  checkoutForm = this.fb.group({
-    guestEmail: ['', [Validators.required, Validators.email]]
+  guestCart = this.cartService.getGuestCart();
+  isProcessing = false;
+  error = '';
+  readonly checkoutForm = this.fb.nonNullable.group({
+    guestEmail: ['', [Validators.required, Validators.email]],
   });
 
-  get total(): number {
-    return this.guestCart.reduce((acc, item) => acc + (item.precio * item.cantidad), 0);
+  ngOnInit(): void {
+    if (this.payment.session?.receipt?.orders.some(order => order.status === 'PENDING')) {
+      void this.router.navigate(['/guest-payment'], { replaceUrl: true });
+    }
   }
 
-  confirmOrder() {
+  get total(): number {
+    return this.guestCart.reduce((sum, item) => sum + item.precio * item.cantidad, 0);
+  }
+
+  async confirmOrder(): Promise<void> {
+    if (this.isProcessing || this.checkoutForm.invalid || !this.guestCart.length) return;
+
     this.isProcessing = true;
-    if (this.checkoutForm.invalid || this.guestCart.length === 0) return;
+    this.error = '';
+    const guestEmail = this.checkoutForm.getRawValue().guestEmail.trim();
+    const byStore = new Map<number, GuestOrder>();
+    for (const item of this.guestCart) {
+      const order: GuestOrder = byStore.get(item.storeId) ?? { guestEmail, storeId: item.storeId, items: [] };
+      order.items.push({ productId: item.productId, cantidad: item.cantidad });
+      byStore.set(item.storeId, order);
+    }
 
-    const guestEmail = this.checkoutForm.value.guestEmail;
-    const ordersByStore: { [key: number]: any[] } = {};
-
-    // 1. Agrupamos los productos por el storeId REAL de cada uno
-    this.guestCart.forEach(item => {
-      if (!ordersByStore[item.storeId]) {
-        ordersByStore[item.storeId] = [];
-      }
-      ordersByStore[item.storeId].push({
-        productId: item.productId,
-        cantidad: item.cantidad
-      });
-    });
-
-    // 2. Preparamos las peticiones (una por cada tienda distinta)
-    const requests = Object.keys(ordersByStore).map(storeId => {
-      const orderData = {
-        guestEmail: guestEmail,
-        storeId: Number(storeId),
-        items: ordersByStore[Number(storeId)]
-      };
-      return this.http.post('http://localhost:8080/api/orders/guest', orderData);
-    });
-
-    // 3. Usamos forkJoin para enviarlas todas a la vez
-    import('rxjs').then(({ forkJoin }) => {
-      forkJoin(requests).subscribe({
-        next: (responses: any[]) => {
-          // Tomamos el ID del primer pedido creado para ir a pagar
-          const firstOrderId = responses[0].id;
-          alert('¡Pedido realizado con éxito! Redirigiendo al pago...');
-          this.cartService.clearGuestCart();
-          this.router.navigate(['/payment', firstOrderId]);
-        },
-        error: (err: any) => {
-          console.error(err);
-          alert('Error: ' + (err.error?.message || 'No se pudo procesar el pedido'));
-        }
-      });
-    });
+    try {
+      const checkout = await this.payment.prepare(Array.from(byStore.values()));
+      await firstValueFrom(checkout);
+      this.cartService.clearGuestCart();
+      this.guestCart = [];
+      await this.router.navigate(['/guest-payment']);
+    } catch (error) {
+      const response = error as { error?: { message?: string } };
+      this.error = response.error?.message || 'No se pudo continuar al pago. Vuelve a intentarlo.';
+    } finally {
+      this.isProcessing = false;
+      this.cdr.markForCheck();
+    }
   }
 }

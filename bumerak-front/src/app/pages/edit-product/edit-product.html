@@ -1,13 +1,21 @@
-<div class="container mt-5">
+﻿<div class="container mt-5 form-page">
+  <a [routerLink]="returnUrl" class="back-link"
+    ><i class="bi bi-arrow-left"></i>
+    {{ returnUrl === '/admin' ? 'Volver a administración' : 'Volver a mi perfil' }}</a
+  >
   <div class="card shadow">
     <div class="card-header bg-primary text-white">
-      <h3>Editar Producto</h3>
+      <p class="editor-eyebrow">GESTIÓN DEL CATÁLOGO</p>
+      <h3>Editar producto</h3>
+      <p class="editor-description">
+        Actualiza la información, el precio y las existencias del producto.
+      </p>
     </div>
     <div class="card-body">
       <form [formGroup]="editForm" (ngSubmit)="onSubmit()">
         <div class="mb-3">
           <label class="form-label">Nombre</label>
-          <input type="text" class="form-control" formControlName="name">
+          <input type="text" class="form-control" formControlName="name" />
         </div>
         <div class="mb-3">
           <label class="form-label">Descripción</label>
@@ -15,29 +23,35 @@
         </div>
         <div class="row">
           <div class="col-md-6 mb-3">
-            <label class="form-label">Precio (€)</label>
-            <input type="number" class="form-control" formControlName="precio">
+<label class="form-label">Precio ({{ catalogCurrency.code() }})</label>
+            <input type="number" class="form-control" formControlName="precio" />
           </div>
           <div class="col-md-6 mb-3">
             <label class="form-label">Stock</label>
-            <input type="number" class="form-control" formControlName="stock">
+            <input type="number" class="form-control" formControlName="stock" />
           </div>
         </div>
         <div class="mb-3">
           <label class="form-label">URL de la Imagen (Opcional)</label>
-          <input type="text" class="form-control" formControlName="imageUrl">
+          <input type="text" class="form-control" formControlName="imageUrl" />
         </div>
-        
+
         @if (previewUrl) {
           <div class="text-center mb-3">
-            <img [src]="previewUrl" class="img-thumbnail" style="max-height: 150px;">
+            <img [src]="previewUrl" class="img-thumbnail" style="max-height: 150px" />
           </div>
         }
 
         <div class="d-flex justify-content-between">
-          <a routerLink="/profile" class="btn btn-secondary">Cancelar</a>
-          <button type="submit" class="btn btn-success" [disabled]="isProcessing">
-            @if (isProcessing) { <span class="spinner-border spinner-border-sm me-2"></span> }
+          <a [routerLink]="returnUrl" class="btn btn-secondary">Cancelar</a>
+          <button
+            type="submit"
+            class="btn btn-success"
+            [disabled]="isProcessing || editForm.invalid"
+          >
+            @if (isProcessing) {
+              <span class="spinner-border spinner-border-sm me-2"></span>
+            }
             Guardar Cambios
           </button>
         </div>

@@ -1,39 +1,86 @@
-<div class="container mt-5">
+<div class="container mt-5 form-page">
   <div class="row justify-content-center">
     <div class="col-md-6">
       <div class="card shadow border-0">
-        <div class="card-header bg-dark text-white text-center py-3">
-          <h4 class="mb-0">💳 Pago Seguro</h4>
+        <div class="card-header bg-dark text-white py-3">
+          <h1 class="h4 mb-0">{{ isRealGuest ? 'Pago con Yape o tarjeta' : 'Pago de prueba' }}</h1>
         </div>
         <div class="card-body p-4">
-          
-          <div class="alert alert-info text-center">
-            <small>Estás en la pasarela de pago segura. (Entorno de pruebas)</small>
-          </div>
-
-          <div class="mb-3">
-            <label class="form-label">Número de Tarjeta</label>
-            <input type="text" class="form-control" [(ngModel)]="cardNumber" disabled>
-          </div>
-
-          <div class="row">
-            <div class="col-6 mb-3">
-              <label class="form-label">Caducidad</label>
-              <input type="text" class="form-control" [(ngModel)]="cardExpiry" disabled>
-            </div>
-            <div class="col-6 mb-3">
-              <label class="form-label">CVC</label>
-              <input type="text" class="form-control" [(ngModel)]="cardCvc" disabled>
-            </div>
-          </div>
-
-          <button class="btn btn-success w-100 py-3 fs-5 mt-3" (click)="pay()" [disabled]="isProcessing">
-            @if (isProcessing) {
-              <span class="spinner-border spinner-border-sm me-2"></span> Procesando...
-            } @else {
-              Pagar Ahora
+          @if (isGuest && !guestOrders.length) {
+            <p>No hay una compra preparada para pagar en esta pestaña.</p>
+            <a routerLink="/cart" class="btn btn-primary">Ir al carrito</a>
+          } @else {
+            @if (isGuest) {
+              <ul class="list-group mb-3">
+                @for (order of guestOrders; track order.id) {
+                  <li class="list-group-item d-flex justify-content-between">
+                    <span>{{ order.storeName || 'Pedido #' + order.id }}</span>
+<strong>{{ order.total | currency:currency:'narrowSymbol' }}</strong>
+                  </li>
+                }
+              </ul>
+<p class="d-flex justify-content-between"><span>Total</span><strong>{{ total | currency:currency:'narrowSymbol' }}</strong></p>
             }
-          </button>
+            @if (paid) {
+              <p class="alert alert-success" role="status">{{ isRealGuest ? 'Pago confirmado.' : 'Pago de prueba confirmado.' }}</p>
+              <button type="button" class="btn btn-primary" (click)="finish()">Volver al catálogo</button>
+            } @else if (isRealGuest) {
+              @if (checkoutConfig.mode() === 'sandbox') {
+                <p class="alert alert-info">Entorno de pruebas de dLocal.</p>
+              }
+              @switch (realState?.status) {
+                @case ('NOT_STARTED') {
+                  <form [formGroup]="paymentForm" (ngSubmit)="pay()">
+                    <label for="pay-method" class="form-label">Método de pago</label>
+                    <select id="pay-method" class="form-select mb-3" formControlName="method">
+                      <option value="CARD">Tarjeta de débito o crédito</option>
+                      @if (total >= 1 && total <= 2000) { <option value="YP">Yape</option> }
+                    </select>
+                    <label for="pay-name" class="form-label">Nombre completo</label>
+                    <input id="pay-name" class="form-control mb-3" formControlName="name" autocomplete="name" maxlength="100" />
+                    <label for="pay-document" class="form-label">DNI de 8 dígitos o RUC de 11 dígitos</label>
+                    <input id="pay-document" class="form-control mb-3" formControlName="document" inputmode="numeric" maxlength="11" />
+                    @if (paymentForm.controls.method.value === 'YP') {
+                      <label for="pay-phone" class="form-label">Celular asociado a Yape</label>
+                      <input id="pay-phone" class="form-control mb-3" formControlName="phone" inputmode="tel" maxlength="9" />
+                    }
+                    <button type="submit" class="btn btn-success w-100" [disabled]="isProcessing || !canStart">
+                      {{ isProcessing ? 'Conectando…' : 'Continuar al pago' }}
+                    </button>
+                  </form>
+                }
+                @case ('PENDING') {
+                  <p role="status">Estamos esperando la confirmación del pago. Si aprobaste en Yape, consulta el estado aquí.</p>
+                  @if (realState?.redirectUrl; as url) {
+                    <a class="btn btn-primary me-2" [href]="url">Abrir página de pago</a>
+                  }
+                  <button type="button" class="btn btn-outline-secondary" (click)="refresh()" [disabled]="isProcessing">
+                    Actualizar estado
+                  </button>
+                }
+                @case ('REJECTED') {
+                  <p role="status">El pago fue rechazado. Puedes iniciar una compra nueva.</p>
+                  <button type="button" class="btn btn-primary" (click)="finish()">Volver al catálogo</button>
+                }
+                @case ('CANCELLED') {
+                  <p role="status">El pago fue cancelado. Puedes iniciar una compra nueva.</p>
+                  <button type="button" class="btn btn-primary" (click)="finish()">Volver al catálogo</button>
+                }
+                @default {
+                  <button type="button" class="btn btn-outline-secondary" (click)="refresh()" [disabled]="isProcessing">
+                    {{ isProcessing ? 'Consultando…' : 'Consultar estado' }}
+                  </button>
+                }
+              }
+            } @else {
+              <p>Esta operación simula el pago y no realiza ningún cargo.</p>
+              <button type="button" class="btn btn-success w-100" (click)="pay()"
+                [disabled]="isProcessing || (!isGuest && !orderId)">
+                {{ isProcessing ? 'Procesando…' : 'Confirmar pago de prueba' }}
+              </button>
+            }
+            @if (error) { <p class="alert alert-danger mt-3" role="alert">{{ error }}</p> }
+          }
         </div>
       </div>
     </div>

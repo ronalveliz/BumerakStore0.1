@@ -1,4 +1,5 @@
 import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
+import { CatalogCurrency } from '../../services/catalog-currency';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
@@ -12,6 +13,7 @@ import { CommonModule } from '@angular/common';
   styleUrl: './create-product.css'
 })
 export class CreateProductComponent implements OnInit {
+  readonly catalogCurrency = inject(CatalogCurrency);
   private fb = inject(FormBuilder);
   private http = inject(HttpClient);
   private router = inject(Router);

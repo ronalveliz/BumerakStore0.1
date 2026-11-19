@@ -1,4 +1,5 @@
 import { Component, inject, ChangeDetectorRef, OnInit } from '@angular/core';
+import { CatalogCurrency } from '../../services/catalog-currency';
 import { HttpClient } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
@@ -13,6 +14,7 @@ import * as XLSX from 'xlsx';
   styleUrl: './import-products.css'
 })
 export class ImportProductsComponent implements OnInit {
+  readonly catalogCurrency = inject(CatalogCurrency);
   private http = inject(HttpClient);
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);

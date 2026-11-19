@@ -1,2 +1,96 @@
-
-<router-outlet />
+﻿<a class="skip-link" href="#main-content">Saltar al contenido</a>
+<header class="market-header">
+  <div class="market-top">
+    <a class="market-brand" routerLink="/catalog" aria-label="Bumerak, inicio"
+      ><span class="market-brand-icon"><i class="bi bi-bag-check-fill"></i></span>Bumerak</a
+    >
+    <form class="market-search" (ngSubmit)="searchProducts()" role="search">
+      <button type="submit" aria-label="Buscar productos"><i class="bi bi-search"></i></button
+      ><input
+        type="search"
+        name="search"
+        [(ngModel)]="search"
+        aria-label="Buscar productos"
+        placeholder="Buscar productos…"
+      />
+    </form>
+    <div class="market-actions">
+      <div class="account-menu" (keydown.escape)="menuOpen.set(false)">
+        <button
+          class="account-trigger"
+          type="button"
+          [attr.aria-expanded]="menuOpen()"
+          aria-controls="account-links"
+          (click)="menuOpen.set(!menuOpen())"
+        >
+          <i class="bi bi-person"></i><span>Mi cuenta</span><i class="bi bi-chevron-down"></i>
+        </button>
+        @if (menuOpen()) {
+          <div class="account-dropdown" id="account-links">
+            @if (auth.isLoggedIn()) {
+              <a routerLink="/profile"><i class="bi bi-person-circle"></i> Mi perfil</a
+              ><a routerLink="/my-orders"><i class="bi bi-bag-check"></i> Mis pedidos</a>
+              <a routerLink="/whatsapp"><i class="bi bi-whatsapp"></i> WhatsApp para tiendas</a>
+              @if (auth.isAdmin()) {
+                <a routerLink="/admin"><i class="bi bi-shield-check"></i> Administración</a>
+              }
+              <button (click)="menuOpen.set(false); auth.logout()">
+                <i class="bi bi-box-arrow-right"></i> Cerrar sesión
+              </button>
+            } @else {
+              <a routerLink="/login">Iniciar sesión</a
+              ><a routerLink="/register">Crear una cuenta</a>
+            }
+          </div>
+        }
+      </div>
+      <a class="market-cart" routerLink="/cart" aria-label="Ver carrito"
+        ><span class="cart-symbol"
+          ><i class="bi bi-cart3"></i>
+          @if (cart.count() > 0) {
+            <span class="market-cart-count">{{ cart.count() }}</span>
+          }</span
+        ><span>Carrito</span></a
+      >
+    </div>
+  </div>
+  <nav class="market-nav" aria-label="Navegación principal">
+    <div>
+      <a routerLink="/catalog" routerLinkActive="current"
+        ><i class="bi bi-house-door-fill"></i> Inicio</a
+      >
+      <a routerLink="/catalog" fragment="productos"><i class="bi bi-grid-fill"></i> Catálogo</a>
+      @if (auth.isLoggedIn()) {
+        <a routerLink="/profile" routerLinkActive="current"
+          ><i class="bi bi-person-circle"></i> Mi espacio</a
+        ><a routerLink="/my-orders" routerLinkActive="current"
+          ><i class="bi bi-bag-check"></i> Mis pedidos</a
+        >
+      }
+      @if (auth.isAdmin()) {
+        <a routerLink="/admin" routerLinkActive="current"
+          ><i class="bi bi-shield-lock"></i> Administración</a
+        >
+      } @else {
+        <a [routerLink]="auth.isLoggedIn() ? '/request-store' : '/login'"
+          ><i class="bi bi-shop"></i> Vender en Bumerak</a
+        >
+      }
+      <a routerLink="/catalog" fragment="sobre-bumerak"
+        ><i class="bi bi-info-circle-fill"></i> Sobre Bumerak</a
+      >
+    </div>
+  </nav>
+</header>
+<main id="main-content" tabindex="-1"><router-outlet /></main>
+<footer class="market-footer">
+  <div>
+    <a class="market-brand" routerLink="/catalog"><i class="bi bi-bag-check-fill"></i> Bumerak</a>
+    <p>Tu marketplace. Tus tiendas. Todo en un lugar.</p>
+    <nav aria-label="Enlaces del pie">
+      <a routerLink="/catalog">Explorar catálogo</a><a routerLink="/cart">Mi carrito</a
+      ><a [routerLink]="auth.isLoggedIn() ? '/profile' : '/login'">Mi cuenta</a>
+    </nav>
+    <span>© {{ 2026 }} Bumerak</span>
+  </div>
+</footer>

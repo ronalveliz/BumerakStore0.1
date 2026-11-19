@@ -1,111 +1,405 @@
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-  <div class="container">
-    <a class="navbar-brand" href="#">Bumerak Store - Super Admin</a>
-    <a routerLink="/catalog" class="btn btn-outline-light">Volver a la Tienda</a>
-  </div>
-</nav>
-
-<div class="container mt-5">
-  <h2 class="mb-4">Panel de Control Global</h2>
-
-  <!-- BOTONES DE PESTAÑAS -->
-  <ul class="nav nav-tabs mb-4">
-    <li class="nav-item">
-      <button class="nav-link" [class.active]="activeTab === 'stores'" (click)="setTab('stores')">🏪 Tiendas</button>
-    </li>
-    <li class="nav-item">
-      <button class="nav-link" [class.active]="activeTab === 'users'" (click)="setTab('users')">👥 Usuarios</button>
-    </li>
-    <li class="nav-item">
-      <button class="nav-link" [class.active]="activeTab === 'products'" (click)="setTab('products')">📦 Productos</button>
-    </li>
-  </ul>
-
-  <!-- CONTENIDO: TIENDAS -->
-  @if (activeTab === 'stores') {
-    <div class="table-responsive shadow-sm">
-      <table class="table table-striped align-middle">
-        <thead class="table-dark"><tr><th>ID</th><th>Nombre</th><th>Dueño (ID)</th><th>Estado</th><th>Acciones</th></tr></thead>
-        <tbody>
-          @for (store of stores; track store.id) {
-            <tr>
-              <td>{{ store.id }}</td>
-              <td>{{ store.name }}</td>
-              <td>{{ store.ownerId }}</td>
-              <td>
-                @if (store.status === 'ACTIVE') { <span class="badge bg-success">Activa</span> }
-                @else { <span class="badge bg-warning text-dark">{{ store.status }}</span> }
-              </td>
-              <td>
-                @if (store.status === 'PENDING_APPROVAL') {
-                  <button class="btn btn-success btn-sm me-2" (click)="approveStore(store.id)">Aprobar</button>
-                }
-                <a [routerLink]="['/store', store.id]" class="btn btn-info btn-sm text-white">Ver Catálogo</a>
-              </td>
-            </tr>
+﻿<div class="admin-layout">
+  <aside class="sidebar" aria-label="Administración">
+    <span class="workspace-label">ESPACIO DE ADMINISTRACIÓN</span>
+    <nav class="side-nav" aria-label="Secciones del panel">
+      @for (tab of tabs; track tab.id) {
+        <button
+          type="button"
+          [class.selected]="activeTab === tab.id"
+          [attr.aria-current]="activeTab === tab.id ? 'page' : null"
+          (click)="setTab(tab.id)"
+        >
+          <i class="bi" [ngClass]="tab.icon"></i>{{ tab.label }}
+          @if (tab.id === 'stores' && pendingStores.length) {
+            <span class="nav-count">{{ pendingStores.length }}</span>
           }
-        </tbody>
-      </table>
+        </button>
+      }
+    </nav>
+    <div class="sidebar-bottom">
+      <a routerLink="/catalog"><i class="bi bi-arrow-up-right-square"></i> Ir al marketplace</a>
+      <a routerLink="/profile"><i class="bi bi-person-circle"></i> Mi perfil</a>
+      <button type="button" (click)="auth.logout()">
+        <i class="bi bi-box-arrow-right"></i> Cerrar sesión
+      </button>
+      <div class="admin-identity">
+        <span class="avatar">A</span>
+        <div><strong>Administrador</strong><small>Gestión del marketplace</small></div>
+        <i class="bi bi-shield-check"></i>
+      </div>
     </div>
-  }
-
-  <!-- CONTENIDO: USUARIOS -->
-@if (activeTab === 'users') {
-  <div class="table-responsive shadow-sm">
-    <table class="table table-striped align-middle">
-      <thead class="table-dark"><tr><th>ID</th><th>Nombre</th><th>Email</th><th>Rol (Editable)</th><th>Acciones</th></tr></thead>
-      <tbody>
-        @for (user of users; track user.id) {
-          <tr>
-            <td>{{ user.id }}</td>
-            <td>{{ user.nombre }}</td>
-            <td>{{ user.email }}</td>
-            
-            <!-- DESPLEGABLE DE ROLES -->
-            <td>
-              <select class="form-select form-select-sm" (change)="changeRole(user.id, $event)">
-                <option value="USER" [selected]="user.rol === 'USER'">USER (Cliente)</option>
-                <option value="TIENDA" [selected]="user.rol === 'TIENDA'">TIENDA (Dueño)</option>
-                <option value="EMPLEADO" [selected]="user.rol === 'EMPLEADO'">EMPLEADO</option>
-                <option value="ADMIN" [selected]="user.rol === 'ADMIN'">ADMIN (Super)</option>
+  </aside>
+  <main class="main-content">
+    <header class="topbar">
+      <span
+        >Administración <i class="bi bi-chevron-right"></i> <strong>{{ title }}</strong></span
+      ><span class="access-badge"><i class="bi bi-shield-check"></i> Acceso administrador</span>
+    </header>
+    <div class="page-content">
+      <section class="page-heading">
+        <div>
+          <p class="eyebrow">CENTRO DE CONTROL</p>
+          <h1>{{ activeTab === 'overview' ? 'Tu marketplace, de un vistazo' : title }}</h1>
+          <p>Gestiona tu comunidad, supervisa las tiendas y mantén el catálogo al día.</p>
+        </div>
+        <button
+          class="action secondary"
+          type="button"
+          (click)="refresh()"
+          [disabled]="loading || busy"
+        >
+          <i class="bi bi-arrow-clockwise"></i> Actualizar
+        </button>
+      </section>
+      @if (message) {
+        <div class="notice success" role="status">
+          <i class="bi bi-check-circle"></i>{{ message
+          }}<button type="button" aria-label="Cerrar mensaje" (click)="message = ''">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+      }
+      @if (error) {
+        <div class="notice failure" role="alert">
+          <i class="bi bi-exclamation-circle"></i>{{ error
+          }}<button class="action secondary" type="button" (click)="refresh()" [disabled]="loading">
+            Reintentar
+          </button>
+        </div>
+      }
+      @if (loading) {
+        <div class="loading" role="status">
+          <span class="spinner-border spinner-border-sm"></span> Actualizando información…
+        </div>
+      }
+      @if (loaded) {
+        <section class="metrics" aria-label="Resumen del marketplace">
+          <button class="metric" (click)="setTab('stores')">
+            <span class="metric-top">Tiendas registradas<i class="bi bi-shop mint"></i></span
+            ><strong>{{ stores.length }}</strong
+            ><span>{{ activeStores }} activas en el marketplace</span>
+          </button>
+          <button class="metric" (click)="setTab('users')">
+            <span class="metric-top">Usuarios<i class="bi bi-people violet"></i></span
+            ><strong>{{ users.length }}</strong
+            ><span>Clientes y equipo de tiendas</span>
+          </button>
+          <button class="metric" (click)="setTab('products')">
+            <span class="metric-top">Productos<i class="bi bi-box-seam blue"></i></span
+            ><strong>{{ products.length }}</strong
+            ><span>{{ lowStock }} con stock de 5 o menos</span>
+          </button>
+          <button class="metric" (click)="setTab('stores'); filter = 'PENDING_APPROVAL'">
+            <span class="metric-top"
+              >Solicitudes pendientes<i class="bi bi-hourglass-split amber"></i></span
+            ><strong>{{ pendingStores.length }}</strong
+            ><span>Tiendas pendientes de aprobación</span>
+          </button>
+        </section>
+        @if (activeTab === 'overview') {
+          <section class="overview-grid">
+            <div class="panel">
+              <div class="panel-heading">
+                <div>
+                  <h2>Tiendas por aprobar</h2>
+                  <p>Da la bienvenida a los próximos vendedores.</p>
+                </div>
+                <button class="text-action" (click)="setTab('stores')">
+                  Ver todas <i class="bi bi-arrow-right"></i>
+                </button>
+              </div>
+              @for (store of pendingStores.slice(0, 4); track store.id) {
+                <div class="request-row">
+                  <span class="entity-icon"><i class="bi bi-shop"></i></span>
+                  <div class="entity-info">
+                    <strong>{{ store.name }}</strong
+                    ><small>Propietario #{{ store.ownerId }}</small>
+                  </div>
+                  <button
+                    class="action primary compact"
+                    [disabled]="busy || loading"
+                    (click)="approveStore(store)"
+                  >
+                    Aprobar
+                  </button>
+                </div>
+              }
+              @if (!pendingStores.length) {
+                <div class="empty">
+                  <i class="bi bi-check2-circle"></i>
+                  <h3>Todo al día</h3>
+                  <p>No hay solicitudes pendientes de aprobación.</p>
+                </div>
+              }
+            </div>
+            <div class="panel shortcuts">
+              <div class="panel-heading">
+                <div>
+                  <h2>Accesos rápidos</h2>
+                  <p>Las herramientas de tu día a día.</p>
+                </div>
+              </div>
+              <button (click)="setTab('users')">
+                <i class="bi bi-person-gear"></i
+                ><span
+                  ><strong>Gestionar permisos</strong
+                  ><small>Roles y acceso de los usuarios</small></span
+                ><i class="bi bi-arrow-up-right"></i></button
+              ><button (click)="setTab('products')">
+                <i class="bi bi-box-seam"></i
+                ><span
+                  ><strong>Revisar el catálogo</strong
+                  ><small>Productos, precios y existencias</small></span
+                ><i class="bi bi-arrow-up-right"></i></button
+              ><a routerLink="/catalog"
+                ><i class="bi bi-shop-window"></i
+                ><span
+                  ><strong>Visitar el marketplace</strong
+                  ><small>Explora la experiencia de compra</small></span
+                ><i class="bi bi-arrow-up-right"></i
+              ></a>
+            </div>
+          </section>
+          <div class="permission-note">
+            <i class="bi bi-shield-lock"></i>
+            <div>
+              <strong>Un espacio para administrar con confianza</strong>
+              <p>
+                Puedes aprobar tiendas, gestionar roles y acceso, y consultar o editar productos.
+                Los cambios de permisos se aplican al volver a iniciar sesión.
+              </p>
+            </div>
+          </div>
+        } @else {
+          <section class="panel data-panel" [attr.aria-busy]="loading || busy">
+            <div class="panel-heading">
+              <div>
+                <h2>{{ title }}</h2>
+                <p>
+                  {{ resultCount }} resultados{{
+                    search || filter ? ' con los filtros actuales' : ' en total'
+                  }}
+                </p>
+              </div>
+            </div>
+            <div class="toolbar">
+              <label class="search"
+                ><i class="bi bi-search"></i
+                ><input
+                  type="search"
+                  [(ngModel)]="search"
+                  placeholder="Buscar por nombre, ID o email…"
+                  aria-label="Buscar en la sección" /></label
+              ><select [(ngModel)]="filter" aria-label="Filtrar resultados">
+                <option value="">Todos</option>
+                @if (activeTab === 'stores') {
+                  <option value="ACTIVE">Activas</option>
+                  <option value="PENDING_APPROVAL">Pendientes</option>
+                  <option value="SUSPENDED">Suspendidas</option>
+                  <option value="REJECTED">Rechazadas</option>
+                }
+                @if (activeTab === 'users') {
+                  <option value="USER">Cliente</option>
+                  <option value="TIENDA">Propietario</option>
+                  <option value="EMPLEADO">Empleado</option>
+                  <option value="ADMIN">Administrador</option>
+                }
+                @if (activeTab === 'products') {
+                  <option value="low">Stock bajo (≤ 5)</option>
+                  <option value="available">Disponibles</option>
+                }
               </select>
-            </td>
-            
-            <td>
-              <button class="btn btn-warning btn-sm" (click)="toggleUser(user.id)">
-                Banear / Activar
-              </button>
-            </td>
-          </tr>
+            </div>
+            @if (resultCount) {
+              <div class="table-wrap">
+                <table>
+                  <caption class="visually-hidden">
+                    Listado de
+                    {{
+                      title
+                    }}
+                  </caption>
+                  <thead>
+                    <tr>
+                      @if (activeTab === 'stores') {
+                        <th>Tienda</th>
+                        <th>Propietario</th>
+                        <th>Estado</th>
+                        <th class="right">Acciones</th>
+                      }
+                      @if (activeTab === 'users') {
+                        <th>Usuario</th>
+                        <th>Email</th>
+                        <th>Rol y permisos</th>
+                        <th class="right">Acceso</th>
+                      }
+                      @if (activeTab === 'products') {
+                        <th>Producto</th>
+                        <th>Tienda</th>
+                        <th>Precio</th>
+                        <th>Stock</th>
+                        <th class="right">Acciones</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @if (activeTab === 'stores') {
+                      @for (store of filteredStores; track store.id) {
+                        <tr>
+                          <td>
+                            <div class="entity">
+                              <span class="entity-icon"><i class="bi bi-shop"></i></span
+                              ><span
+                                ><strong>{{ store.name }}</strong
+                                ><small>#{{ store.id }}</small></span
+                              >
+                            </div>
+                          </td>
+                          <td>Propietario #{{ store.ownerId }}</td>
+                          <td>
+                            <span
+                              class="status"
+                              [class.positive]="store.status === 'ACTIVE'"
+                              [class.pending]="store.status === 'PENDING_APPROVAL'"
+                              >{{ statusLabel(store.status) }}</span
+                            >
+                          </td>
+                          <td>
+                            <div class="row-actions">
+                              @if (store.status === 'PENDING_APPROVAL') {
+                                <button
+                                  class="action primary compact"
+                                  [disabled]="busy || loading"
+                                  (click)="approveStore(store)"
+                                >
+                                  <i class="bi bi-check2"></i> Aprobar
+                                </button>
+                              }
+                              <a
+                                class="action secondary compact"
+                                [routerLink]="['/store', store.id]"
+                                >Ver catálogo <i class="bi bi-arrow-up-right"></i
+                              ></a>
+                            </div>
+                          </td>
+                        </tr>
+                      }
+                    }
+                    @if (activeTab === 'users') {
+                      @for (user of filteredUsers; track user.id) {
+                        <tr>
+                          <td>
+                            <div class="entity">
+                              <span class="avatar light">{{
+                                (user.nombre || user.email).charAt(0).toUpperCase()
+                              }}</span
+                              ><span
+                                ><strong>{{ user.nombre || 'Sin nombre' }}</strong
+                                ><small>#{{ user.id }}</small></span
+                              >
+                            </div>
+                          </td>
+                          <td>{{ user.email }}</td>
+                          <td>
+                            <select
+                              class="role-select"
+                              [value]="user.rol"
+                              [disabled]="busy || loading"
+                              [attr.aria-label]="'Rol de ' + user.email"
+                              (change)="changeRole(user, $event)"
+                            >
+                              <option value="USER">Cliente</option>
+                              <option value="TIENDA">Propietario</option>
+                              <option value="EMPLEADO">Empleado</option>
+                              <option value="ADMIN">Administrador</option>
+                            </select>
+                          </td>
+                          <td class="right">
+                            <button
+                              class="action secondary compact"
+                              [disabled]="busy || loading"
+                              (click)="toggleUser(user)"
+                            >
+                              <i class="bi bi-person-lock"></i> Cambiar acceso
+                            </button>
+                          </td>
+                        </tr>
+                      }
+                    }
+                    @if (activeTab === 'products') {
+                      @for (product of filteredProducts; track product.id) {
+                        <tr>
+                          <td>
+                            <div class="entity">
+                              <span class="entity-icon"><i class="bi bi-box-seam"></i></span
+                              ><span
+                                ><strong>{{ product.name }}</strong
+                                ><small
+                                  >#{{ product.id }} ·
+                                  {{ product.disponible ? 'Disponible' : 'No disponible' }}</small
+                                ></span
+                              >
+                            </div>
+                          </td>
+                          <td>{{ storeName(product.storeId) }}</td>
+<td class="price">{{ product.precio | number: '1.2-2' }} {{ catalogCurrency.code() }}</td>
+                          <td>
+                            <span
+                              class="status"
+                              [class.pending]="product.stock <= 5"
+                              [class.positive]="product.stock > 5"
+                              >{{ product.stock }} uds.</span
+                            >
+                          </td>
+                          <td class="right">
+                            <a
+                              class="action secondary compact"
+                              [routerLink]="['/edit-product', product.id]"
+                              [queryParams]="{ returnTo: 'admin' }"
+                              ><i class="bi bi-pencil-square"></i> Editar</a
+                            >
+                          </td>
+                        </tr>
+                      }
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <div class="empty">
+                <i class="bi bi-search"></i>
+                <h3>No hay resultados</h3>
+                <p>Prueba con otra búsqueda o cambia los filtros.</p>
+                <button class="action secondary" (click)="search = ''; filter = ''">
+                  Limpiar filtros
+                </button>
+              </div>
+            }
+            @if (activeTab === 'users') {
+              <p class="table-note">
+                <i class="bi bi-info-circle"></i> Cambiar acceso activa o bloquea al usuario. Se
+                pedirá confirmación antes de aplicar cualquier cambio.
+              </p>
+            }
+          </section>
         }
-      </tbody>
-    </table>
-  </div>
-}
-
-  <!-- CONTENIDO: PRODUCTOS -->
-  @if (activeTab === 'products') {
-    <div class="table-responsive shadow-sm">
-      <table class="table table-striped align-middle">
-        <thead class="table-dark"><tr><th>ID</th><th>Producto</th><th>Precio</th><th>Stock</th><th>Tienda (ID)</th></tr></thead>
-        <tbody>
-          @for (prod of products; track prod.id) {
-            <tr>
-              <td>{{ prod.id }}</td>
-              <td>
-                @if (prod.imageUrl) {
-                  <img [src]="prod.imageUrl.startsWith('http') ? prod.imageUrl : 'http://localhost:8080' + prod.imageUrl" width="40" class="me-2 rounded">
-                }
-                {{ prod.name }}
-              </td>
-              <td>{{ prod.precio }} €</td>
-              <td>{{ prod.stock }}</td>
-              <td>{{ prod.storeId }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+      }
     </div>
-  }
-
+  </main>
 </div>
+@if (pending) {
+  <dialog
+    #confirmation
+    class="confirm-dialog"
+    aria-labelledby="confirm-title"
+    (cancel)="pending = null"
+  >
+    <span class="dialog-icon"><i class="bi bi-shield-check"></i></span>
+    <h2 id="confirm-title">{{ pending.title }}</h2>
+    <p>{{ pending.description }}</p>
+    <div class="row-actions">
+      <button class="action secondary" (click)="pending = null">Cancelar</button
+      ><button class="action primary" (click)="confirm()">Confirmar cambio</button>
+    </div>
+  </dialog>
+}

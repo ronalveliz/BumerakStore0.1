@@ -4,7 +4,11 @@ import com.BumerakStore.Backend.domain.entity.Store;
 import com.BumerakStore.Backend.domain.entity.User;
 import com.BumerakStore.Backend.domain.enums.StoreStatus;
 import com.BumerakStore.Backend.dto.request.StoreRequest;
+import com.BumerakStore.Backend.dto.request.StoreSettingsRequest;
 import com.BumerakStore.Backend.dto.response.StoreResponse;
+import com.BumerakStore.Backend.dto.response.StoreSettingsResponse;
+import com.BumerakStore.Backend.exception.BusinessException;
+import com.BumerakStore.Backend.exception.ForbiddenException;
 import com.BumerakStore.Backend.exception.ResourceNotFoundException;
 import com.BumerakStore.Backend.mapper.StoreMapper;
 import com.BumerakStore.Backend.repository.StoreRepository;
@@ -34,6 +38,7 @@ public class StoreService {
                 .name(request.name())
                 .description(request.description())
                 .imageUrl(request.imageUrl())
+                .whatsappNumber(normalizeWhatsapp(request.whatsappNumber()))
                 .owner(currentUser)
                 .status(StoreStatus.PENDING_APPROVAL)
                 .build();
@@ -53,7 +58,7 @@ public class StoreService {
     }
 
     /**
-     * (ADMIN) Obtiene todas las tiendas que están esperando aprobación.
+     * (ADMIN) Obtiene todas las tiendas que estÃ¡n esperando aprobaciÃ³n.
      */
     public List<StoreResponse> getPendingStores() {
         return storeRepository.findByStatus(StoreStatus.PENDING_APPROVAL)
@@ -75,8 +80,8 @@ public class StoreService {
     }
 
     /**
-     * Obtiene la información pública de una tienda por su ID.
-     * Útil para mostrar el nombre de la tienda en el catálogo.
+     * Obtiene la informaciÃ³n pÃºblica de una tienda por su ID.
+     * Ãštil para mostrar el nombre de la tienda en el catÃ¡logo.
      */
     public StoreResponse getStoreById(Long id) {
         Store store = storeRepository.findById(id)
@@ -85,7 +90,7 @@ public class StoreService {
     }
     /**
      * (ADMIN) Obtiene TODAS las tiendas del sistema, independientemente de su estado.
-     * Solo el Administrador puede llamar a este método.
+     * Solo el Administrador puede llamar a este mÃ©todo.
      */
     public List<StoreResponse> getAllStoresForAdmin() {
         return storeRepository.findAll()
@@ -97,11 +102,68 @@ public class StoreService {
     @Transactional
     public StoreResponse updateStore(Long id, StoreRequest request) {
         Store store = storeRepository.findById(id).orElseThrow();
-        store.setName(request.name());
-        store.setDescription(request.description());
-        store.setImageUrl(request.imageUrl());
+        applyStoreDetails(store, request);
         return storeMapper.toResponse(storeRepository.save(store));
     }
 
+    @Transactional(readOnly = true)
+    public StoreSettingsResponse getSettings(Long id) {
+        return settings(ownedStore(id));
+    }
 
+    @Transactional
+    public StoreSettingsResponse updateSettings(Long id, StoreSettingsRequest request) {
+        Store store = ownedStore(id);
+        String bank = optionalValue(request.bankName());
+        String holder = optionalValue(request.accountHolder());
+        String account = optionalValue(request.accountNumber());
+        boolean hasBankDetails = bank != null || holder != null || account != null;
+        if (hasBankDetails && (bank == null || holder == null || account == null)) {
+            throw new BusinessException("Para guardar una cuenta bancaria, completa el banco, el titular y el número");
+        }
+        String yape = optionalValue(request.yapeNumber());
+        applyStoreDetails(store, request.store());
+        store.setPayoutBankName(bank);
+        store.setPayoutAccountHolder(holder);
+        store.setPayoutAccountNumber(account);
+        store.setPayoutYapeNumber(yape == null ? null : yape.replaceFirst("^\\+51", ""));
+        return settings(store);
+    }
+
+    private Store ownedStore(Long id) {
+        Store store = accessService.getStore(id);
+        if (!accessService.isOwner(accessService.getCurrentUser(), store)) {
+            throw new ForbiddenException("Solo el propietario puede gestionar los datos de cobro de la tienda");
+        }
+        return store;
+    }
+
+    private StoreSettingsResponse settings(Store store) {
+        return new StoreSettingsResponse(storeMapper.toResponse(store), store.getPayoutBankName(),
+                store.getPayoutAccountHolder(), store.getPayoutAccountNumber(), store.getPayoutYapeNumber());
+    }
+
+    private String optionalValue(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
+    }
+
+    private void applyStoreDetails(Store store, StoreRequest request) {
+        store.setName(request.name());
+        store.setDescription(request.description());
+        store.setImageUrl(request.imageUrl());
+        store.setWhatsappNumber(normalizeWhatsapp(request.whatsappNumber()));
+    }
+
+
+    @Transactional
+    public StoreResponse updateWhatsapp(Long id, String number) {
+        accessService.assertOwnerOrAdmin(id);
+        Store store = accessService.getStore(id);
+        store.setWhatsappNumber(normalizeWhatsapp(number));
+        return storeMapper.toResponse(storeRepository.save(store));
+    }
+
+    private String normalizeWhatsapp(String number) {
+        return number == null || number.isEmpty() ? null : number.replace("+", "");
+    }
 }

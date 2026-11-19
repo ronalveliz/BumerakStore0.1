@@ -1,4 +1,4 @@
-<div class="checkout-page">
+﻿<div class="checkout-page">
   <div class="checkout-card">
     <div class="checkout-header">
       <h2>Finalizar Compra (Invitado)</h2>
@@ -6,7 +6,6 @@
     </div>
 
     <div class="checkout-body">
-      
       <!-- Resumen del carrito -->
       <div class="checkout-summary">
         <h3>Resumen del pedido</h3>
@@ -14,13 +13,13 @@
           @for (item of guestCart; track item.productId) {
             <li>
               <span>{{ item.cantidad }}x {{ item.productName }}</span>
-              <strong>{{ item.precio * item.cantidad | currency:'EUR' }}</strong>
+<strong>{{ item.precio * item.cantidad | currency:catalogCurrency.code():'narrowSymbol' }}</strong>
             </li>
           }
         </ul>
         <div class="summary-total">
           <span>Total</span>
-          <strong>{{ total | currency:'EUR' }}</strong>
+<strong>{{ total | currency:catalogCurrency.code():'narrowSymbol' }}</strong>
         </div>
       </div>
 
@@ -28,21 +27,27 @@
       <div class="checkout-form-container">
         <form [formGroup]="checkoutForm" (ngSubmit)="confirmOrder()">
           <div class="form-group">
-            <label>Correo Electrónico</label>
-            <input type="email" formControlName="guestEmail" placeholder="tu@email.com">
+            <label for="guest-email">Correo Electrónico</label>
+            <input id="guest-email" type="email" formControlName="guestEmail" placeholder="tu@email.com" />
             <small>Te enviaremos la proforma en PDF a este correo.</small>
           </div>
 
-          <button type="submit" class="btn-submit" [disabled]="isProcessing">
+          <button
+            type="submit"
+            class="btn-submit"
+            [disabled]="isProcessing || checkoutForm.invalid || !guestCart.length"
+          >
             @if (isProcessing) {
               <span class="spinner"></span> Procesando...
             } @else {
-              <i class="bi bi-credit-card"></i> Confirmar Pedido
+<i class="bi bi-credit-card"></i> {{ catalogCurrency.code() === 'PEN' ? 'Continuar al pago' : 'Continuar al pago de prueba' }}
             }
           </button>
+          @if (error) {
+            <p class="alert alert-danger mt-3" role="alert">{{ error }}</p>
+          }
         </form>
       </div>
-
     </div>
   </div>
 </div>

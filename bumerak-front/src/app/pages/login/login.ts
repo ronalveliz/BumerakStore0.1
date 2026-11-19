@@ -8,7 +8,7 @@ import { Router } from '@angular/router';
   standalone: true,
   imports: [FormsModule],
   templateUrl: './login.html',
-  styleUrl: './login.css'
+  styleUrl: './login.css',
 })
 export class LoginComponent {
   // Inyectamos con inject()
@@ -22,16 +22,15 @@ export class LoginComponent {
   onLogin() {
     this.authService.login(this.credentials).subscribe({
       next: () => {
-        alert('¡Bienvenido!');
-        this.router.navigate(['/profile']);
+        this.router.navigate([this.authService.isAdmin() ? '/admin' : '/profile']);
       },
       error: (err) => {
         this.errorMessage = 'Credenciales incorrectas.';
         this.cdr.detectChanges();
-      }
+      },
     });
   }
-  
+
   goToRegister() {
     console.log('¡Haciendo clic en Registro!'); // <-- ESTO ES CLAVE
     this.router.navigate(['/register']);

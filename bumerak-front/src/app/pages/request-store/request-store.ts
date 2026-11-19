@@ -20,7 +20,8 @@ export class RequestStoreComponent {
   storeForm = this.fb.group({
     name: ['', Validators.required],
     description: ['', Validators.required],
-    imageUrl: ['']
+    imageUrl: [''],
+    whatsappNumber: ['', Validators.pattern(/^[+]?[1-9][0-9]{7,14}$/)]
   });
 
   onSubmit() {

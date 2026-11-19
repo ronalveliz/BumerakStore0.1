@@ -1,5 +1,7 @@
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
+import { CatalogCurrency } from '../../services/catalog-currency';
 import { CartService } from '../../services/cart';
+import { GuestPayment } from '../../services/guest-payment';
 import { Auth } from '../../services/auth';
 import { CurrencyPipe, CommonModule } from '@angular/common';
 import { RouterLink, Router } from '@angular/router';
@@ -9,10 +11,12 @@ import { RouterLink, Router } from '@angular/router';
   standalone: true,
   imports: [CurrencyPipe, CommonModule, RouterLink],
   templateUrl: './cart.html',
-  styleUrl: './cart.css'
+  styleUrl: './cart.css',
 })
 export class CartComponent implements OnInit {
+  readonly catalogCurrency = inject(CatalogCurrency);
   private cartService = inject(CartService);
+  private guestPayment = inject(GuestPayment);
   private authService = inject(Auth);
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
@@ -20,18 +24,23 @@ export class CartComponent implements OnInit {
   cart: any = { items: [], total: 0 };
   isGuest: boolean = false;
 
+  get hasPendingGuestPayment(): boolean {
+    return this.isGuest && this.guestPayment.session?.receipt?.orders.some(order => order.status === 'PENDING') === true;
+  }
+
   ngOnInit(): void {
     this.isGuest = !this.authService.isLoggedIn();
     this.loadCart();
   }
 
-    loadCart() {
+  loadCart() {
     if (this.isGuest) {
       // Invitado: leemos del localStorage
       const guestCart = this.cartService.getGuestCart();
+      this.cartService.syncGuestCount();
       this.cart = {
         items: guestCart,
-        total: guestCart.reduce((acc, item) => acc + (item.precio * item.cantidad), 0)
+        total: guestCart.reduce((acc, item) => acc + item.precio * item.cantidad, 0),
       };
       this.cdr.detectChanges();
     } else {
@@ -43,11 +52,10 @@ export class CartComponent implements OnInit {
         },
         error: (err: any) => {
           if (err.status === 403) this.router.navigate(['/login']);
-        }
+        },
       });
     }
   }
-
 
   checkout() {
     if (this.isGuest) {
@@ -57,17 +65,17 @@ export class CartComponent implements OnInit {
       this.cartService.checkout().subscribe({
         next: (orderResponse: any) => {
           // Capturamos el ID del pedido que nos devuelve el backend
-          const orderId = orderResponse.id; 
+          const orderId = orderResponse.id;
           alert('Pedido creado. Redirigiendo al pago...');
           // Lo enviamos a la pasarela de pago con el ID del pedido
-          this.router.navigate(['/payment', orderId]); 
+          this.router.navigate(['/payment', orderId]);
         },
-        error: (err: any) => alert('Error: ' + (err.error?.message || 'Revisa tu carrito'))
+        error: (err: any) => alert('Error: ' + (err.error?.message || 'Revisa tu carrito')),
       });
     }
   }
 
-     increaseQty(productId: number) {
+  increaseQty(productId: number) {
     const item = this.cart.items.find((i: any) => i.productId === productId);
     if (!item) return;
 
@@ -76,7 +84,7 @@ export class CartComponent implements OnInit {
     if (this.isGuest) {
       // LÓGICA PARA INVITADO: Solo modificamos el localStorage
       const cart = this.cartService.getGuestCart();
-      const guestItem = cart.find(i => i.productId === productId);
+      const guestItem = cart.find((i) => i.productId === productId);
       if (guestItem) {
         guestItem.cantidad = newQty;
         localStorage.setItem('guestCart', JSON.stringify(cart));
@@ -86,7 +94,7 @@ export class CartComponent implements OnInit {
       // LÓGICA PARA LOGUEADO: Llamamos al backend
       this.cartService.updateItemQuantity(productId, newQty).subscribe({
         next: () => this.loadCart(),
-        error: (err) => alert('Error al actualizar cantidad')
+        error: (err) => alert('Error al actualizar cantidad'),
       });
     }
   }
@@ -105,7 +113,7 @@ export class CartComponent implements OnInit {
     if (this.isGuest) {
       // LÓGICA PARA INVITADO
       const cart = this.cartService.getGuestCart();
-      const guestItem = cart.find(i => i.productId === productId);
+      const guestItem = cart.find((i) => i.productId === productId);
       if (guestItem) {
         guestItem.cantidad = newQty;
         localStorage.setItem('guestCart', JSON.stringify(cart));
@@ -115,7 +123,7 @@ export class CartComponent implements OnInit {
       // LÓGICA PARA LOGUEADO
       this.cartService.updateItemQuantity(productId, newQty).subscribe({
         next: () => this.loadCart(),
-        error: (err) => alert('Error al actualizar cantidad')
+        error: (err) => alert('Error al actualizar cantidad'),
       });
     }
   }

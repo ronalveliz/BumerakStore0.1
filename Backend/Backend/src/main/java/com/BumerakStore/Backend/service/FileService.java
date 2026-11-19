@@ -2,6 +2,7 @@ package com.BumerakStore.Backend.service;
 
 import com.BumerakStore.Backend.exception.FileException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Service;
@@ -21,7 +22,11 @@ import java.util.UUID;
 @Slf4j
 public class FileService {
 
-    private final Path rootLocation = Paths.get("uploads");
+    private final Path rootLocation;
+
+    public FileService(@Value("${app.upload.dir}") String uploadDir) {
+        this.rootLocation = Paths.get(uploadDir).toAbsolutePath().normalize();
+    }
 
     public String store(MultipartFile file) {
         String newFileName = generateUniqueName(file);
@@ -29,9 +34,10 @@ public class FileService {
             if (!Files.exists(rootLocation)) {
                 Files.createDirectories(rootLocation);
             }
-            InputStream inputStream = file.getInputStream();
-            Path filePath = rootLocation.resolve(newFileName);
-            Files.copy(inputStream, filePath, StandardCopyOption.REPLACE_EXISTING);
+            Path filePath = resolveFile(newFileName);
+            try (InputStream inputStream = file.getInputStream()) {
+                Files.copy(inputStream, filePath, StandardCopyOption.REPLACE_EXISTING);
+            }
             return newFileName;
         } catch (IOException e) {
             log.error("Error al leer/guardar archivo", e);
@@ -40,7 +46,7 @@ public class FileService {
     }
 
     public Resource load(String name) {
-        Path file = rootLocation.resolve(name);
+        Path file = resolveFile(name);
         try {
             Resource resource = new UrlResource(file.toUri());
             if (!resource.exists() || !resource.isReadable()) {
@@ -50,6 +56,18 @@ public class FileService {
         } catch (MalformedURLException e) {
             throw new FileException("Error al intentar cargar el archivo");
         }
+    }
+
+    private Path resolveFile(String name) {
+        if (!StringUtils.hasText(name) || name.contains("/") || name.contains("\\")
+                || name.equals(".") || name.equals("..")) {
+            throw new FileException("Nombre de archivo no válido");
+        }
+        Path file = rootLocation.resolve(name).normalize();
+        if (!rootLocation.equals(file.getParent())) {
+            throw new FileException("Nombre de archivo no válido");
+        }
+        return file;
     }
 
     private String generateUniqueName(MultipartFile file) {

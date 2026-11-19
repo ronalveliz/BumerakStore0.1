@@ -1,16 +1,17 @@
-<div class="container mt-5">
+﻿<div class="container mt-5 form-page">
   <div class="card shadow">
     <div class="card-header bg-success text-white">
       <h3>Importar Productos desde Excel (Admin)</h3>
     </div>
     <div class="card-body">
-      
       <!-- SELECTOR DE TIENDA -->
       <div class="mb-4 p-3 bg-light border rounded">
         <label class="form-label fw-bold">1. Selecciona la tienda de destino</label>
         <select class="form-select" [(ngModel)]="selectedStoreId">
           @for (store of stores; track store.id) {
-            <option [value]="store.id">{{ store.name }} (ID: {{ store.id }}) - {{ store.status }}</option>
+            <option [value]="store.id">
+              {{ store.name }} (ID: {{ store.id }}) - {{ store.status }}
+            </option>
           } @empty {
             <option value="">No hay tiendas registradas</option>
           }
@@ -20,7 +21,12 @@
 
       <div class="mb-3">
         <label class="form-label fw-bold">2. Selecciona el archivo Excel (.xlsx)</label>
-        <input type="file" class="form-control" (change)="onFileChange($event)" accept=".xlsx, .xls">
+        <input
+          type="file"
+          class="form-control"
+          (change)="onFileChange($event)"
+          accept=".xlsx, .xls"
+        />
       </div>
 
       @if (previewData.length > 0) {
@@ -38,7 +44,7 @@
               @for (prod of previewData; track prod.name) {
                 <tr>
                   <td>{{ prod.name }}</td>
-                  <td>{{ prod.precio }} €</td>
+<td>{{ prod.precio }} {{ catalogCurrency.code() }}</td>
                   <td>{{ prod.stock }}</td>
                 </tr>
               }
@@ -46,7 +52,11 @@
           </table>
         </div>
 
-        <button class="btn btn-success w-100 mt-3" (click)="importProducts()" [disabled]="isProcessing || !selectedStoreId">
+        <button
+          class="btn btn-success w-100 mt-3"
+          (click)="importProducts()"
+          [disabled]="isProcessing || !selectedStoreId"
+        >
           @if (isProcessing) {
             <span class="spinner-border spinner-border-sm me-2"></span> Importando...
           } @else {

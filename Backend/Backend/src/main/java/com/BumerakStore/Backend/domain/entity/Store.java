@@ -15,7 +15,8 @@ import java.util.List;
 @Table(name = "stores")
 @Getter @Setter
 @NoArgsConstructor @AllArgsConstructor @Builder
-@ToString(exclude = {"owner", "products", "employees"})
+@ToString(exclude = {"owner", "products", "employees", "payoutBankName", "payoutAccountHolder",
+        "payoutAccountNumber", "payoutYapeNumber"})
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class Store {
 
@@ -30,6 +31,21 @@ public class Store {
     private String description;
 
     private String imageUrl;
+
+    @Column(length = 15)
+    private String whatsappNumber;
+
+    @Column(length = 100)
+    private String payoutBankName;
+
+    @Column(length = 150)
+    private String payoutAccountHolder;
+
+    @Column(length = 24)
+    private String payoutAccountNumber;
+
+    @Column(length = 9)
+    private String payoutYapeNumber;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "owner_id", nullable = false)

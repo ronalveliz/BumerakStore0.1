@@ -9,6 +9,7 @@ export interface StoreResponse {
   imageUrl: string;
   ownerId: number;
   status: string;
+  whatsappNumber?: string | null;
 }
 
 @Service()
@@ -34,11 +35,19 @@ export class AdminService {
   }
 
   toggleUserStatus(id: number): Observable<any> {
-    return this.http.put(`${this.apiUrl}/admin/users/${id}/toggle-status`, {});
+    return this.http.put(
+      `${this.apiUrl}/admin/users/${id}/toggle-status`,
+      {},
+      { responseType: 'text' },
+    );
   }
 
   // ¡ESTE ES EL MÉTODO DEL SERVICIO PARA CAMBIAR EL ROL!
-    updateUserRole(id: number, role: string): Observable<any> {
-    return this.http.put(`${this.apiUrl}/admin/users/${id}/role?role=${role}`, {}, { responseType: 'text' });
+  updateUserRole(id: number, role: string): Observable<any> {
+    return this.http.put(
+      `${this.apiUrl}/admin/users/${id}/role?role=${role}`,
+      {},
+      { responseType: 'text' },
+    );
   }
 }

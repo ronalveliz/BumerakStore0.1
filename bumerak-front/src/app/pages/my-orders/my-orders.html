@@ -1,52 +1,108 @@
-<div class="orders-page">
-  <div class="orders-header">
-    <h2>Mis Pedidos</h2>
-    <a routerLink="/profile" class="btn-back"><i class="bi bi-arrow-left"></i> Volver al Perfil</a>
-  </div>
-
-  @if (orders.length > 0) {
-    <div class="orders-list">
-      @for (order of orders; track order.id) {
-        <div class="order-card">
-          
-          <div class="order-header">
-            <div>
-              <h4>Pedido #{{ order.id }}</h4>
-              <span class="order-date">{{ order.createdAt | date:'dd MMM yyyy, HH:mm' }}</span>
-            </div>
-            <div class="order-status" [ngClass]="order.status.toLowerCase()">
-              {{ order.status }}
-            </div>
-          </div>
-
-          <div class="order-body">
-            <div class="order-products">
-              @for (item of order.items; track item.id) {
-                <div class="order-product-item">
-                  <span>{{ item.cantidad }}x {{ item.productName }}</span>
-                  <span>{{ item.subtotal | currency:'EUR' }}</span>
-                </div>
+﻿<div class="account-layout">
+  <aside class="account-sidebar">
+    <span class="account-avatar"><i class="bi bi-person-fill"></i></span>
+    <h2>Mi cuenta</h2>
+    <p>Tu perfil y tus compras, en un lugar.</p>
+    <nav aria-label="Navegación de mi cuenta">
+      <a routerLink="/my-orders" class="current"><i class="bi bi-bag-check"></i> Mis pedidos</a
+      ><a routerLink="/profile"><i class="bi bi-person"></i> Mi perfil</a
+      ><a routerLink="/cart"><i class="bi bi-cart3"></i> Mi carrito</a
+      ><a routerLink="/catalog"><i class="bi bi-shop"></i> Seguir comprando</a>
+    </nav>
+  </aside>
+  <section class="account-content">
+    <div class="orders-panel">
+      <div class="orders-header">
+        <div>
+          <h1>Mis pedidos</h1>
+          <p>Consulta tus compras y los detalles de cada pedido.</p>
+        </div>
+        <span class="order-count">{{ orders.length }} pedidos</span>
+      </div>
+      @if (loading) {
+        <div class="orders-state" role="status">
+          <span class="spinner-border spinner-border-sm me-2"></span> Cargando tus pedidos…
+        </div>
+      } @else if (error) {
+        <div class="orders-state" role="alert">
+          <i class="bi bi-exclamation-circle"></i>
+          <p>{{ error }}</p>
+          <button class="btn btn-primary" (click)="loadOrders()">Reintentar</button>
+        </div>
+      } @else if (orders.length) {
+        <div class="orders-table">
+          <table>
+            <caption class="visually-hidden">
+              Historial de pedidos
+            </caption>
+            <thead>
+              <tr>
+                <th>Pedido</th>
+                <th>Fecha</th>
+                <th>Estado</th>
+                <th>Total</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (order of orders; track order.id) {
+                <tr>
+                  <td class="order-number">#{{ order.id }}</td>
+                  <td>{{ order.createdAt | date: 'dd/MM/yyyy' }}</td>
+                  <td>
+                    <span class="order-status" [ngClass]="order.status.toLowerCase()">{{
+                      statusLabel(order.status)
+                    }}</span>
+                  </td>
+                  <td class="order-price">{{ order.total | currency: 'EUR' }}</td>
+                  <td>
+                    <button
+                      class="details-button"
+                      [attr.aria-expanded]="expandedId === order.id"
+                      (click)="expandedId = expandedId === order.id ? null : order.id"
+                    >
+                      {{ expandedId === order.id ? 'Ocultar' : 'Ver detalles' }}
+                      <i class="bi bi-chevron-right"></i>
+                    </button>
+                  </td>
+                </tr>
+                @if (expandedId === order.id) {
+                  <tr>
+                    <td colspan="5">
+                      <div class="order-detail">
+                        <h2>Productos del pedido #{{ order.id }}</h2>
+                        @for (item of order.items; track $index) {
+                          <div>
+                            <span>{{ item.cantidad }} × {{ item.productName }}</span
+                            ><strong>{{ item.subtotal | currency: 'EUR' }}</strong>
+                          </div>
+                        }
+                        <a [routerLink]="['/store', order.storeId]"
+                          >Visitar la tienda <i class="bi bi-arrow-up-right"></i
+                        ></a>
+                      </div>
+                    </td>
+                  </tr>
+                }
               }
-            </div>
-            
-            <div class="order-summary">
-              <div class="order-total">
-                <span>Total</span>
-                <strong>{{ order.total | currency:'EUR' }}</strong>
-              </div>
-              <a [routerLink]="['/store', order.storeId]" class="btn-view-store">Ver Tienda</a>
-            </div>
-          </div>
-          
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="orders-state">
+          <i class="bi bi-bag"></i>
+          <h2>Tu próxima compra empieza aquí</h2>
+          <p>Aún no tienes pedidos. Encuentra algo que te guste en nuestras tiendas.</p>
+          <a routerLink="/catalog" class="btn btn-primary">Explorar catálogo</a>
         </div>
       }
     </div>
-  } @else {
-    <div class="empty-orders">
-      <i class="bi bi-bag-x"></i>
-      <h3>Aún no has realizado ningún pedido</h3>
-      <p>¡Explora el catálogo y encuentra algo que te guste!</p>
-      <a routerLink="/catalog" class="btn-primary">Ir al Catálogo</a>
+    <div class="info-strip">
+      <i class="bi bi-info-circle"></i>
+      <p>
+        <strong>Todos los detalles, a mano</strong>Despliega un pedido para consultar sus productos
+        y visitar la tienda.
+      </p>
     </div>
-  }
+  </section>
 </div>

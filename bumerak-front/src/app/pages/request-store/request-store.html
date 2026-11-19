@@ -1,4 +1,4 @@
-<div class="container mt-5">
+﻿<div class="container mt-5 form-page">
   <div class="row justify-content-center">
     <div class="col-md-6">
       <div class="card shadow">
@@ -9,7 +9,7 @@
           <form [formGroup]="storeForm" (ngSubmit)="onSubmit()">
             <div class="mb-3">
               <label class="form-label">Nombre de la Tienda</label>
-              <input type="text" class="form-control" formControlName="name">
+              <input type="text" class="form-control" formControlName="name" />
             </div>
             <div class="mb-3">
               <label class="form-label">Descripción</label>
@@ -17,9 +17,18 @@
             </div>
             <div class="mb-3">
               <label class="form-label">URL de Imagen (Opcional)</label>
-              <input type="text" class="form-control" formControlName="imageUrl">
+              <input type="text" class="form-control" formControlName="imageUrl" />
             </div>
-            <button type="submit" class="btn btn-primary w-100">Enviar Solicitud</button>
+            <div class="mb-3">
+              <label for="store-whatsapp" class="form-label">WhatsApp (opcional)</label>
+              <input id="store-whatsapp" type="tel" class="form-control" formControlName="whatsappNumber"
+                placeholder="+34612345678" aria-describedby="whatsapp-help" />
+              <small id="whatsapp-help">Número p?blico con prefijo de país, sin espacios (8 a 15 dígitos).</small>
+              @if (storeForm.controls.whatsappNumber.invalid && storeForm.controls.whatsappNumber.dirty) {
+                <p class="text-danger">Introduce un número válido, por ejemplo +34612345678.</p>
+              }
+            </div>
+            <button [disabled]="storeForm.invalid" type="submit" class="btn btn-primary w-100">Enviar Solicitud</button>
           </form>
         </div>
       </div>

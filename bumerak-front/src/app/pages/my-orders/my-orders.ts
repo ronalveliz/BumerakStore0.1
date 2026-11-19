@@ -8,21 +8,47 @@ import { RouterLink } from '@angular/router';
   standalone: true,
   imports: [CommonModule, RouterLink],
   templateUrl: './my-orders.html',
-  styleUrl: './my-orders.css'
+  styleUrl: './my-orders.css',
 })
 export class MyOrdersComponent implements OnInit {
   private http = inject(HttpClient);
   private cdr = inject(ChangeDetectorRef);
 
   orders: any[] = [];
+  loading = false;
+  error = '';
+  expandedId: number | null = null;
+  statusLabel(status: string) {
+    return (
+      (
+        {
+          PENDING: 'Pendiente',
+          PAID: 'Pagado',
+          SHIPPED: 'Enviado',
+          DELIVERED: 'Entregado',
+          CANCELLED: 'Cancelado',
+        } as Record<string, string>
+      )[status] || status
+    );
+  }
 
   ngOnInit(): void {
+    this.loadOrders();
+  }
+  loadOrders() {
+    this.loading = true;
+    this.error = '';
     this.http.get<any[]>('http://localhost:8080/api/orders/my-orders').subscribe({
       next: (data) => {
         this.orders = data;
+        this.loading = false;
         this.cdr.detectChanges();
       },
-      error: (err) => console.error('Error cargando pedidos', err)
+      error: () => {
+        this.loading = false;
+        this.error = 'No pudimos cargar tus pedidos. Vuelve a intentarlo.';
+        this.cdr.markForCheck();
+      },
     });
   }
 }

@@ -1,12 +1,15 @@
 package com.BumerakStore.Backend.controller;
 
 import com.BumerakStore.Backend.dto.request.StoreRequest;
+import com.BumerakStore.Backend.dto.request.StoreSettingsRequest;
 import com.BumerakStore.Backend.dto.response.StoreResponse;
+import com.BumerakStore.Backend.dto.response.StoreSettingsResponse;
 import com.BumerakStore.Backend.service.StoreAccessService;
 import com.BumerakStore.Backend.service.StoreService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -60,4 +63,21 @@ public class StoreController {
     }
 
 
+    @PatchMapping("/{id}/whatsapp")
+    public ResponseEntity<StoreResponse> updateWhatsapp(
+            @PathVariable Long id,
+            @Valid @RequestBody com.BumerakStore.Backend.dto.request.StoreWhatsappRequest request) {
+        return ResponseEntity.ok(storeService.updateWhatsapp(id, request.whatsappNumber()));
+    }
+
+    @GetMapping("/{id}/settings")
+    public ResponseEntity<StoreSettingsResponse> getSettings(@PathVariable Long id) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(storeService.getSettings(id));
+    }
+
+    @PutMapping("/{id}/settings")
+    public ResponseEntity<StoreSettingsResponse> updateSettings(
+            @PathVariable Long id, @Valid @RequestBody StoreSettingsRequest request) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(storeService.updateSettings(id, request));
+    }
 }

@@ -1,6 +1,7 @@
 package com.BumerakStore.Backend.controller;
 
 import com.BumerakStore.Backend.dto.request.GuestOrderRequest;
+import com.BumerakStore.Backend.dto.request.GuestCheckoutRequest;
 import com.BumerakStore.Backend.dto.response.OrderResponse;
 import com.BumerakStore.Backend.service.OrderService;
 import jakarta.validation.Valid;
@@ -33,6 +34,16 @@ public class OrderController {
         return ResponseEntity.ok(orderService.getMyOrders());
     }
 
+    @PostMapping("/guest/checkout")
+    public OrderService.GuestCheckout checkout(@Valid @RequestBody GuestCheckoutRequest request) {
+        return orderService.createGuestCheckout(request);
+    }
+
+    @PostMapping("/guest/pay")
+    public OrderService.GuestCheckout payGuestCheckout(@Valid @RequestBody GuestCheckoutRequest.Payment request) {
+        return orderService.payGuestCheckout(request.token());
+    }
+
 
     // Para el pago normal
     @PutMapping("/{id}/pay")
@@ -41,10 +52,4 @@ public class OrderController {
         return ResponseEntity.ok(java.util.Map.of("message", "Pago confirmado con éxito"));
     }
 
-    // Para el pago de invitados
-    @PutMapping("/guest/{id}/pay")
-    public ResponseEntity<?> payGuestOrder(@PathVariable Long id) {
-        orderService.markOrderAsPaid(id);
-        return ResponseEntity.ok(java.util.Map.of("message", "Pago confirmado"));
-    }
 }

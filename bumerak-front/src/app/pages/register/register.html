@@ -1,43 +1,51 @@
-<div class="container mt-5">
-  <div class="row justify-content-center">
-    <div class="col-md-6">
-      <div class="card shadow">
-        <div class="card-header bg-success text-white">
-          <h3 class="mb-0">Crear una cuenta</h3>
-        </div>
-        <div class="card-body">
-          
-          <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
-            
-            <div class="mb-3">
-              <label class="form-label">Nombre completo</label>
-              <input type="text" class="form-control" formControlName="nombre" placeholder="Tu nombre">
-            </div>
-
-            <div class="mb-3">
-              <label class="form-label">Correo Electrónico</label>
-              <input type="email" class="form-control" formControlName="email" placeholder="tu@email.com">
-            </div>
-
-            <div class="mb-3">
-              <label class="form-label">Contraseña</label>
-              <input type="password" class="form-control" formControlName="password" placeholder="Mínimo 6 caracteres">
-            </div>
-
-            @if (errorMessage) {
-              <div class="alert alert-danger py-2">{{ errorMessage }}</div>
-            }
-
-            <button type="submit" class="btn btn-success w-100 mb-3">Registrarse</button>
-            
-            <!-- CAMBIAMOS EL ENLACE POR UN BOTÓN CON CLICK -->
-            <div class="text-center mt-3">
-              <span class="text-muted">¿Ya tienes cuenta? </span>
-              <button type="button" class="btn btn-link p-0" (click)="goToLogin()">Inicia sesión</button>
-            </div>
-          </form>
-        </div>
+﻿<div class="register-page">
+  <div class="auth-card">
+    <span class="auth-icon"><i class="bi bi-person-plus"></i></span>
+    <h2>Únete a Bumerak</h2>
+    <p class="auth-description">
+      Crea tu cuenta y descubre todo lo que nuestras tiendas tienen para ti.
+    </p>
+    <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
+      <div class="form-group">
+        <label for="register-name">Nombre completo</label
+        ><input
+          id="register-name"
+          type="text"
+          formControlName="nombre"
+          placeholder="Tu nombre"
+          autocomplete="name"
+        />
       </div>
-    </div>
+      <div class="form-group">
+        <label for="register-email">Correo electrónico</label
+        ><input
+          id="register-email"
+          type="email"
+          formControlName="email"
+          placeholder="tu@email.com"
+          autocomplete="email"
+        />
+      </div>
+      <div class="form-group">
+        <label for="register-password">Contraseña</label
+        ><input
+          id="register-password"
+          type="password"
+          formControlName="password"
+          placeholder="Mínimo 6 caracteres"
+          autocomplete="new-password"
+        /><small class="text-muted">Utiliza al menos 6 caracteres.</small>
+      </div>
+      @if (errorMessage) {
+        <p class="error" role="alert">{{ errorMessage }}</p>
+      }
+      <button type="submit" class="btn btn-primary w-100" [disabled]="registerForm.invalid">
+        Crear mi cuenta <i class="bi bi-arrow-right ms-2"></i>
+      </button>
+      <div class="auth-footnote">
+        ¿Ya tienes cuenta?
+        <button type="button" class="btn btn-link p-0" (click)="goToLogin()">Inicia sesión</button>
+      </div>
+    </form>
   </div>
 </div>

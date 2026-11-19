@@ -1,5 +1,4 @@
-<div class="cart-page">
-  
+﻿<div class="cart-page">
   <!-- Cabecera de la página -->
   <div class="cart-header">
     <h2>Tu Carrito {{ isGuest ? '(Modo Invitado)' : '' }}</h2>
@@ -8,9 +7,12 @@
     </a>
   </div>
 
+  @if (hasPendingGuestPayment) {
+    <a routerLink="/guest-payment" class="btn btn-primary mb-3">Retomar pago de prueba</a>
+  }
+
   @if (cart && cart.items.length > 0) {
     <div class="cart-content">
-      
       <!-- COLUMNA IZQUIERDA: TABLA DE PRODUCTOS -->
       <div class="cart-items">
         <div class="cart-table-header">
@@ -23,10 +25,16 @@
 
         @for (item of cart.items; track item.productId || item.id) {
           <div class="cart-item">
-            
             <div class="col-product item-info">
               @if (item.imageUrl) {
-                <img [src]="item.imageUrl.startsWith('http') ? item.imageUrl : 'http://localhost:8080' + item.imageUrl" alt="Producto">
+                <img
+                  [src]="
+                    item.imageUrl.startsWith('http')
+                      ? item.imageUrl
+                      : 'http://localhost:8080' + item.imageUrl
+                  "
+                  alt="Producto"
+                />
               } @else {
                 <div class="placeholder-img"><i class="bi bi-box-seam"></i></div>
               }
@@ -34,24 +42,32 @@
             </div>
 
             <div class="col-price" data-label="Precio">
-              {{ item.precio | currency:'EUR' }}
+{{ item.precio | currency:catalogCurrency.code():'narrowSymbol' }}
             </div>
 
             <div class="col-qty" data-label="Cantidad">
               <div class="qty-selector">
                 <!-- Botones para aumentar/disminuir cantidad -->
-                <button (click)="decreaseQty(item.productId)">−</button>
+                <button (click)="decreaseQty(item.productId)" aria-label="Reducir cantidad">
+                  −
+                </button>
                 <span>{{ item.cantidad }}</span>
-                <button (click)="increaseQty(item.productId)">+</button>
+                <button (click)="increaseQty(item.productId)" aria-label="Aumentar cantidad">
+                  +
+                </button>
               </div>
             </div>
 
             <div class="col-subtotal" data-label="Subtotal">
-              <strong>{{ (item.precio * item.cantidad) | currency:'EUR' }}</strong>
+<strong>{{ item.precio * item.cantidad | currency:catalogCurrency.code():'narrowSymbol' }}</strong>
             </div>
 
             <div class="col-action">
-              <button class="btn-delete" (click)="removeItem(item.productId)">
+              <button
+                aria-label="Eliminar producto"
+                class="btn-delete"
+                (click)="removeItem(item.productId)"
+              >
                 <i class="bi bi-trash"></i>
               </button>
             </div>
@@ -62,21 +78,21 @@
       <!-- COLUMNA DERECHA: RESUMEN DE PAGO -->
       <div class="cart-summary">
         <h3>Resumen del Pedido</h3>
-        
+
         <div class="summary-row">
           <span>Subtotal</span>
-          <span>{{ cart.total | currency:'EUR' }}</span>
+<span>{{ cart.total | currency:(isGuest ? catalogCurrency.code() : 'EUR'):'narrowSymbol' }}</span>
         </div>
         <div class="summary-row">
           <span>Envío</span>
           <span class="text-success">Gratis</span>
         </div>
-        
+
         <div class="summary-divider"></div>
-        
+
         <div class="summary-total">
           <span>Total</span>
-          <span>{{ cart.total | currency:'EUR' }}</span>
+<span>{{ cart.total | currency:(isGuest ? catalogCurrency.code() : 'EUR'):'narrowSymbol' }}</span>
         </div>
 
         <button class="btn-checkout" (click)="checkout()">
@@ -85,11 +101,11 @@
 
         @if (isGuest) {
           <p class="guest-warning">
-            <i class="bi bi-info-circle"></i> Compra como invitado o <a routerLink="/login">inicia sesión</a> para una experiencia completa.
+            <i class="bi bi-info-circle"></i> Compra como invitado o
+            <a routerLink="/login">inicia sesión</a> para una experiencia completa.
           </p>
         }
       </div>
-
     </div>
   } @else {
     <!-- Carrito Vacío -->
