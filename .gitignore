@@ -17,3 +17,25 @@ Thumbs.db
 # Archivos de configuración local (Si algún día usas un application-local.yml)
 application-local.yml
 *.log
+
+# Configuración privada y credenciales locales
+application-local.yaml
+application-local.properties
+.env
+.env.*
+!.env.example
+*.p12
+*.pfx
+*.jks
+*.key
+
+# Angular y Node
+node_modules/
+.angular/
+/bumerak-front/dist/
+coverage/
+
+# Imágenes cargadas en tiempo de ejecución
+/uploads/
+/Backend/uploads/
+/Backend/Backend/uploads/
