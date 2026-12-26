@@ -21,6 +21,30 @@
           >
         }
       </div>
+      @if (profile) {
+        <details class="mt-3 text-start">
+          <summary>Cambiar contraseña</summary>
+          <form #passwordFormFields="ngForm" (ngSubmit)="changePassword()" class="mt-3">
+            <fieldset [disabled]="savingPassword">
+              <label for="current-password" class="form-label">Contraseña actual</label>
+              <input id="current-password" name="currentPassword" type="password" autocomplete="current-password"
+                class="form-control mb-2" [(ngModel)]="passwordForm.current" required />
+              <label for="new-password" class="form-label">Nueva contraseña</label>
+              <input id="new-password" name="newPassword" type="password" autocomplete="new-password"
+                class="form-control mb-2" [(ngModel)]="passwordForm.next" required minlength="12"
+                aria-describedby="new-password-help" />
+              <p id="new-password-help" class="text-muted small">Usa al menos 12 caracteres.</p>
+              <label for="confirm-password" class="form-label">Repite la nueva contraseña</label>
+              <input id="confirm-password" name="confirmation" type="password" autocomplete="new-password"
+                class="form-control mb-2" [(ngModel)]="passwordForm.confirmation" required />
+              <button type="submit" class="btn-primary" [disabled]="passwordFormFields.invalid">
+                {{ savingPassword ? 'Guardando…' : 'Guardar contraseña' }}
+              </button>
+            </fieldset>
+            <p role="status" class="mt-2 mb-0" [class.text-danger]="passwordError">{{ passwordMessage }}</p>
+          </form>
+        </details>
+      }
     </div>
   </aside>
 
@@ -69,6 +93,7 @@
               <p role="status">{{ whatsappMessages[store.id] }}</p>
             </form>
             <div class="store-actions">
+              <a [routerLink]="['/store', store.id, 'sales']" class="btn-outline sm">Historial de ventas</a>
               <a [routerLink]="['/store', store.id, 'settings']" class="btn-outline sm">Editar tienda y cobros</a>
               <a routerLink="/whatsapp" [queryParams]="{ store: store.id }" class="btn-outline sm">Bandeja de WhatsApp</a>
               <a [routerLink]="['/store', store.id]" class="btn-outline sm">Ver Catálogo</a>
@@ -113,7 +138,7 @@
                       [src]="
                         prod.imageUrl.startsWith('http')
                           ? prod.imageUrl
-                          : 'http://localhost:8080' + prod.imageUrl
+                          : prod.imageUrl
                       "
                     />
                   } @else {
@@ -121,7 +146,7 @@
                   }
                   {{ prod.name }}
                 </td>
-<td>{{ prod.precio | currency:catalogCurrency.code():'narrowSymbol' }}</td>
+<td>{{ prod.precio | storePrice:prod.currencyCode }}</td>
                 <td>{{ prod.stock }} uds.</td>
                 <td>
                   @if (prod.disponible) {

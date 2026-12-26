@@ -1,5 +1,6 @@
+import { StorePricePipe } from '../../store-price.pipe';
+import { apiBase } from '../../api-environment';
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
-import { CatalogCurrency } from '../../services/catalog-currency';
 import { UserService, UserProfile } from '../../services/user';
 import { Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
@@ -10,12 +11,11 @@ import { Store, StoreService } from '../../services/store-service';
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [RouterLink, CommonModule, FormsModule],
+  imports: [StorePricePipe, RouterLink, CommonModule, FormsModule],
   templateUrl: './profile.html',
   styleUrl: './profile.css'
 })
 export class ProfileComponent implements OnInit {
-  readonly catalogCurrency = inject(CatalogCurrency);
   private userService = inject(UserService);
   private storeService = inject(StoreService);
   private http = inject(HttpClient);
@@ -27,6 +27,39 @@ export class ProfileComponent implements OnInit {
   whatsappDrafts: Record<number, string> = {};
   whatsappMessages: Record<number, string> = {};
   savingWhatsapp: Record<number, boolean> = {};
+  passwordForm = { current: '', next: '', confirmation: '' };
+  passwordMessage = '';
+  passwordError = false;
+  savingPassword = false;
+
+  changePassword() {
+    if (this.savingPassword) return;
+    const { current, next, confirmation } = this.passwordForm;
+    if (next !== confirmation) {
+      this.passwordError = true;
+      this.passwordMessage = 'Las contraseñas nuevas no coinciden.';
+      return;
+    }
+    this.savingPassword = true;
+    this.passwordMessage = '';
+    this.userService.changePassword(current, next).subscribe({
+      next: () => {
+        this.passwordForm = { current: '', next: '', confirmation: '' };
+        this.passwordError = false;
+        this.passwordMessage = 'Contraseña actualizada.';
+        this.savingPassword = false;
+        this.cdr.markForCheck();
+      },
+      error: (error) => {
+        this.passwordError = true;
+        this.passwordMessage = error.status === 400 && typeof error.error?.message === 'string'
+          ? error.error.message
+          : 'No se pudo cambiar la contraseña. Comprueba que sigues conectado.';
+        this.savingPassword = false;
+        this.cdr.markForCheck();
+      }
+    });
+  }
 
   saveWhatsapp(store: Store) {
     const number = (this.whatsappDrafts[store.id] || '').trim();
@@ -68,8 +101,8 @@ export class ProfileComponent implements OnInit {
 
     // Si es ADMIN usamos el endpoint global, si no, el de "mis tiendas"
     const url = this.profile.rol === 'ADMIN' 
-      ? 'http://localhost:8080/api/admin/stores' 
-      : 'http://localhost:8080/api/stores/my-stores';
+      ? `${apiBase}/admin/stores`
+      : `${apiBase}/stores/my-stores`;
 
     const token = localStorage.getItem('token');
 
@@ -92,7 +125,7 @@ export class ProfileComponent implements OnInit {
   }
 
   loadProductsForStore(storeId: number) {
-    this.http.get<any[]>(`http://localhost:8080/api/products/store/${storeId}`).subscribe({
+    this.http.get<any[]>(`${apiBase}/products/store/${storeId}`).subscribe({
       next: (prods) => {
         this.myProducts = prods;
         this.cdr.detectChanges();
@@ -101,7 +134,7 @@ export class ProfileComponent implements OnInit {
   }
 
   toggleProductStatus(productId: number) {
-    this.http.patch(`http://localhost:8080/api/products/${productId}/toggle-disponible`, {}).subscribe({
+    this.http.patch(`${apiBase}/products/${productId}/toggle-disponible`, {}).subscribe({
       next: () => this.loadProductsForStore(this.myStores[0].id),
       error: (err) => alert('Error al cambiar estado')
     });
@@ -109,7 +142,7 @@ export class ProfileComponent implements OnInit {
 
   deleteProduct(productId: number) {
     if (confirm('¿Estás seguro de que quieres eliminar este producto?')) {
-      this.http.delete(`http://localhost:8080/api/products/${productId}`).subscribe({
+      this.http.delete(`${apiBase}/products/${productId}`, { responseType: 'text' }).subscribe({
         next: () => {
           alert('Producto eliminado');
           this.loadProductsForStore(this.myStores[0].id);

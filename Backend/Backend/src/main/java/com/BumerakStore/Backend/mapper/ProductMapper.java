@@ -16,6 +16,7 @@ public class ProductMapper {
                 product.getDescription(),
                 product.getImageUrl(),
                 product.getPrecio(),
+                product.getCurrencyCode(),
                 product.getStock(),
                 product.isDisponible(),
                 product.getStore() != null ? product.getStore().getId() : null,

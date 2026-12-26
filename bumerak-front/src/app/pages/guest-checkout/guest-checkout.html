@@ -2,7 +2,7 @@
   <div class="checkout-card">
     <div class="checkout-header">
       <h2>Finalizar Compra (Invitado)</h2>
-      <p>Ya casi es tuyo. Solo necesitamos tu email para enviarte la proforma.</p>
+      <p>Indica tu correo y el país de entrega.</p>
     </div>
 
     <div class="checkout-body">
@@ -13,13 +13,19 @@
           @for (item of guestCart; track item.productId) {
             <li>
               <span>{{ item.cantidad }}x {{ item.productName }}</span>
-<strong>{{ item.precio * item.cantidad | currency:catalogCurrency.code():'narrowSymbol' }}</strong>
+              @if (item.currencyCode) {
+                <strong>{{ item.precio * item.cantidad | storePrice:item.currencyCode }}</strong>
+              }
             </li>
           }
         </ul>
         <div class="summary-total">
           <span>Total</span>
-<strong>{{ total | currency:catalogCurrency.code():'narrowSymbol' }}</strong>
+          @if (currencyCode; as code) {
+            <strong>{{ total | storePrice:code }}</strong>
+          } @else if (guestCart.length) {
+            <span>El carrito debe contener productos con una sola moneda. Actualízalo desde el catálogo.</span>
+          }
         </div>
       </div>
 
@@ -31,16 +37,20 @@
             <input id="guest-email" type="email" formControlName="guestEmail" placeholder="tu@email.com" />
             <small>Te enviaremos la proforma en PDF a este correo.</small>
           </div>
+          <div class="form-group">
+            <label for="guest-country">Código del país de entrega</label>
+            <input id="guest-country" type="text" formControlName="destinationCountryCode" maxlength="2" placeholder="PE" />
+          </div>
 
           <button
             type="submit"
             class="btn-submit"
-            [disabled]="isProcessing || checkoutForm.invalid || !guestCart.length"
+            [disabled]="isProcessing || checkoutForm.invalid || !currencyCode"
           >
             @if (isProcessing) {
               <span class="spinner"></span> Procesando...
             } @else {
-<i class="bi bi-credit-card"></i> {{ catalogCurrency.code() === 'PEN' ? 'Continuar al pago' : 'Continuar al pago de prueba' }}
+              <i class="bi bi-credit-card"></i> Continuar
             }
           </button>
           @if (error) {

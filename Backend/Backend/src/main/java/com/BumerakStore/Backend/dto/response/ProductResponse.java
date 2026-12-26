@@ -8,6 +8,7 @@ public record ProductResponse(
         String description,
         String imageUrl,
         BigDecimal precio,
+        String currencyCode,
         Integer stock,
         boolean disponible,
         Long storeId,

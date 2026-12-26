@@ -3,12 +3,16 @@ package com.BumerakStore.Backend.service;
 import com.BumerakStore.Backend.domain.entity.ShoppingCart;
 import com.BumerakStore.Backend.domain.entity.User;
 import com.BumerakStore.Backend.domain.enums.RolName;
+import com.BumerakStore.Backend.dto.request.ChangePasswordRequest;
 import com.BumerakStore.Backend.dto.request.LoginRequest;
 import com.BumerakStore.Backend.dto.request.RegisterRequest;
 import com.BumerakStore.Backend.dto.response.AuthResponse;
+import com.BumerakStore.Backend.exception.BusinessException;
+import com.BumerakStore.Backend.exception.ForbiddenException;
 import com.BumerakStore.Backend.repository.ShoppingCartRepository;
 import com.BumerakStore.Backend.repository.UserRepository;
 import com.BumerakStore.Backend.security.jwt.JwtService;
+import java.nio.charset.StandardCharsets;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -28,6 +32,25 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
+
+    @Transactional
+    public void changePassword(String email, ChangePasswordRequest request) {
+        if (request.newPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new BusinessException("La nueva contraseña debe ocupar como máximo 72 bytes.");
+        }
+        User user = userRepository.findByEmail(email).filter(User::isEnabled)
+                .orElseThrow(() -> new ForbiddenException("La cuenta no está disponible."));
+        String currentHash = user.getPassword();
+        if (!passwordEncoder.matches(request.currentPassword(), currentHash)) {
+            throw new BusinessException("La contraseña actual es incorrecta.");
+        }
+        if (passwordEncoder.matches(request.newPassword(), currentHash)) {
+            throw new BusinessException("Elige una contraseña distinta de la actual.");
+        }
+        if (userRepository.updatePassword(user.getId(), currentHash, passwordEncoder.encode(request.newPassword())) != 1) {
+            throw new BusinessException("No se pudo actualizar la contraseña. Vuelve a intentarlo.");
+        }
+    }
 
     /**
      * Registra un nuevo usuario en el sistema.

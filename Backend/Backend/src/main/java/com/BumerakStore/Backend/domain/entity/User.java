@@ -4,6 +4,8 @@ package com.BumerakStore.Backend.domain.entity;
 import com.BumerakStore.Backend.domain.enums.RolName;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +38,10 @@ public class User {
 
     @Column(nullable = false)
     private String nombre;
+
+    @Column(length = 2)
+    @JdbcTypeCode(SqlTypes.CHAR)
+    private String countryCode;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

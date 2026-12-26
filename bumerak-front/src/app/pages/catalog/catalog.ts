@@ -1,22 +1,21 @@
+import { StorePricePipe } from '../../store-price.pipe';
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
-import { CatalogCurrency } from '../../services/catalog-currency';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { NgOptimizedImage } from '@angular/common';
 import { ProductService, Product } from '../../services/product';
 
 import { CartService } from '../../services/cart';
 import { Auth } from '../../services/auth';
-import { CurrencyPipe } from '@angular/common';
 import { Store, StoreService } from '../../services/store-service';
 
 @Component({
   selector: 'app-catalog',
   standalone: true,
-  imports: [RouterLink, CurrencyPipe],
+  imports: [RouterLink, NgOptimizedImage, StorePricePipe],
   templateUrl: './catalog.html',
   styleUrl: './catalog.css',
 })
 export class CatalogComponent implements OnInit {
-  readonly catalogCurrency = inject(CatalogCurrency);
   // Inyecciones
   private route = inject(ActivatedRoute);
   private productService = inject(ProductService);

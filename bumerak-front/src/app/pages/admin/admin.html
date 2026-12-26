@@ -342,7 +342,7 @@
                             </div>
                           </td>
                           <td>{{ storeName(product.storeId) }}</td>
-<td class="price">{{ product.precio | number: '1.2-2' }} {{ catalogCurrency.code() }}</td>
+<td class="price">{{ product.precio | number: '1.2-2' }} {{ product.currencyCode }}</td>
                           <td>
                             <span
                               class="status"

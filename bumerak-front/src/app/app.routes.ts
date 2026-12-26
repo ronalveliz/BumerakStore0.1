@@ -26,7 +26,7 @@ export const routes: Routes = [
   { path: 'login', component: LoginComponent },
   { path: 'register', component: RegisterComponent },
   { path: 'guest-checkout', component: GuestCheckoutComponent },
-  { path: 'guest-payment', component: PaymentComponent, data: { guest: true } },
+  { path: 'guest-payment', component: PaymentComponent },
 
   // PROTEGIDAS (Requieren estar logueado)
   { path: 'cart', component: CartComponent },
@@ -41,11 +41,15 @@ export const routes: Routes = [
   { path: 'request-store', component: RequestStoreComponent, canActivate: [authGuard] },
   { path: 'store/:id/employees', component: ManageEmployeesComponent, canActivate: [authGuard] },
   {
+    path: 'store/:id/sales',
+    loadComponent: () => import('./pages/store-sales/store-sales').then(m => m.StoreSalesComponent),
+    canActivate: [authGuard],
+  },
+  {
     path: 'store/:id/settings',
     loadComponent: () => import('./pages/store-settings/store-settings').then(m => m.StoreSettingsComponent),
     canActivate: [authGuard],
   },
-  { path: 'payment/:orderId', component: PaymentComponent, canActivate: [authGuard] },
   { path: 'edit-product/:id', component: EditProductComponent, canActivate: [authGuard] },
   {
     path: 'import-products',

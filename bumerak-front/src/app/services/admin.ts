@@ -1,20 +1,16 @@
+import { apiBase } from '../api-environment';
 import { Service, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { Store } from './store-service';
+import { Product } from './product';
+import { UserProfile } from './user';
 
-export interface StoreResponse {
-  id: number;
-  name: string;
-  description: string;
-  imageUrl: string;
-  ownerId: number;
-  status: string;
-  whatsappNumber?: string | null;
-}
+export type StoreResponse = Store;
 
 @Service()
 export class AdminService {
-  private apiUrl = 'http://localhost:8080/api';
+  private apiUrl = `${apiBase}`;
   private http = inject(HttpClient);
 
   // Métodos para las peticiones
@@ -22,12 +18,12 @@ export class AdminService {
     return this.http.get<StoreResponse[]>(`${this.apiUrl}/admin/stores`);
   }
 
-  getAllUsers(): Observable<any[]> {
-    return this.http.get<any[]>(`${this.apiUrl}/admin/users`);
+  getAllUsers(): Observable<UserProfile[]> {
+    return this.http.get<UserProfile[]>(`${this.apiUrl}/admin/users`);
   }
 
-  getAllProducts(): Observable<any[]> {
-    return this.http.get<any[]>(`${this.apiUrl}/admin/products`);
+  getAllProducts(): Observable<Product[]> {
+    return this.http.get<Product[]>(`${this.apiUrl}/admin/products`);
   }
 
   approveStore(id: number): Observable<StoreResponse> {

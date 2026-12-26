@@ -1,0 +1,45 @@
+<section class="container py-4">
+  <a routerLink="/profile">Volver a Mi perfil</a>
+  <h1 class="h3 mt-3">Historial de ventas</h1>
+
+  @if (history | async; as state) {
+    @switch (state.status) {
+      @case ('loading') {
+        <p role="status">Cargando historial…</p>
+      }
+      @case ('error') {
+        <p class="alert alert-danger" role="alert">{{ state.message }}</p>
+      }
+      @case ('ready') {
+        <h2 class="h5">{{ state.store.name }}</h2>
+        @if (state.sales.length) {
+          <div class="table-responsive">
+            <table class="table align-middle">
+              <caption class="visually-hidden">Pedidos recibidos por {{ state.store.name }}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Pedido</th>
+                  <th scope="col">Fecha</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col" class="text-end">Importe del pedido</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (sale of state.sales; track sale.id) {
+                  <tr>
+                    <th scope="row">#{{ sale.id }}</th>
+                    <td>{{ sale.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+                    <td>{{ statusLabels[sale.status] || sale.status }}</td>
+                    <td class="text-end">{{ sale.total | storePrice:sale.currencyCode }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p>Esta tienda todavía no ha recibido pedidos.</p>
+        }
+      }
+    }
+  }
+</section>

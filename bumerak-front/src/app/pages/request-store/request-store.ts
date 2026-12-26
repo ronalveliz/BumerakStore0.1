@@ -17,17 +17,25 @@ export class RequestStoreComponent {
   private storeService = inject(StoreService);
   private router = inject(Router);
 
-  storeForm = this.fb.group({
+  storeForm = this.fb.nonNullable.group({
     name: ['', Validators.required],
     description: ['', Validators.required],
     imageUrl: [''],
-    whatsappNumber: ['', Validators.pattern(/^[+]?[1-9][0-9]{7,14}$/)]
+    countryCode: ['', [Validators.required, Validators.pattern(/^[A-Za-z]{2}$/)]],
+    currencyCode: ['', [Validators.required, Validators.pattern(/^[A-Za-z]{3}$/)]],
+    whatsappNumber: ['', Validators.pattern(/^[+]?[1-9][0-9]{7,14}$/)],
+    contactEmail: ['', [Validators.email, Validators.maxLength(254)]],
   });
 
   onSubmit() {
     if (this.storeForm.invalid) return;
 
-    this.storeService.requestStore(this.storeForm.value as any).subscribe({
+    const { countryCode, currencyCode, ...details } = this.storeForm.getRawValue();
+    this.storeService.requestStore({
+      ...details,
+      countryCode: countryCode.toUpperCase(),
+      currencyCode: currencyCode.toUpperCase()
+    }).subscribe({
       next: () => {
         alert('Solicitud enviada. Espera a que el Admin la apruebe.');
         this.router.navigate(['/my-store']);

@@ -1,5 +1,5 @@
+import { StorePricePipe } from '../../store-price.pipe';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
-import { CatalogCurrency } from '../../services/catalog-currency';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
@@ -9,12 +9,11 @@ import { GuestOrder, GuestPayment } from '../../services/guest-payment';
 
 @Component({
   selector: 'app-guest-checkout',
-  imports: [ReactiveFormsModule, CommonModule],
+  imports: [ReactiveFormsModule, CommonModule, StorePricePipe],
   templateUrl: './guest-checkout.html',
   styleUrl: './guest-checkout.css',
 })
 export class GuestCheckoutComponent {
-  readonly catalogCurrency = inject(CatalogCurrency);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly cartService = inject(CartService);
@@ -26,6 +25,7 @@ export class GuestCheckoutComponent {
   error = '';
   readonly checkoutForm = this.fb.nonNullable.group({
     guestEmail: ['', [Validators.required, Validators.email]],
+    destinationCountryCode: ['', [Validators.required, Validators.pattern(/^[A-Za-z]{2}$/)]],
   });
 
   ngOnInit(): void {
@@ -38,15 +38,24 @@ export class GuestCheckoutComponent {
     return this.guestCart.reduce((sum, item) => sum + item.precio * item.cantidad, 0);
   }
 
+  get currencyCode(): string | null {
+    const code = this.guestCart[0]?.currencyCode;
+    return code && this.guestCart.every(item => item.currencyCode === code) ? code : null;
+  }
+
   async confirmOrder(): Promise<void> {
-    if (this.isProcessing || this.checkoutForm.invalid || !this.guestCart.length) return;
+    if (this.isProcessing || this.checkoutForm.invalid || !this.currencyCode) return;
 
     this.isProcessing = true;
     this.error = '';
-    const guestEmail = this.checkoutForm.getRawValue().guestEmail.trim();
+    const values = this.checkoutForm.getRawValue();
+    const guestEmail = values.guestEmail.trim();
+    const destinationCountryCode = values.destinationCountryCode.toUpperCase();
     const byStore = new Map<number, GuestOrder>();
     for (const item of this.guestCart) {
-      const order: GuestOrder = byStore.get(item.storeId) ?? { guestEmail, storeId: item.storeId, items: [] };
+      const order: GuestOrder = byStore.get(item.storeId) ?? {
+        guestEmail, destinationCountryCode, storeId: item.storeId, items: []
+      };
       order.items.push({ productId: item.productId, cantidad: item.cantidad });
       byStore.set(item.storeId, order);
     }

@@ -2,13 +2,13 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { CatalogComponent } from './catalog';
-import { ProductService } from '../../services/product';
+import { Product, ProductService } from '../../services/product';
 import { StoreService } from '../../services/store-service';
 import { of } from 'rxjs';
 
-const products = [
-  { id: 1, name: 'Mesa & sillas', description: '', imageUrl: '', precio: 50, stock: 2, disponible: true, storeId: 10 },
-  { id: 2, name: 'Lampara', description: '', imageUrl: '', precio: 20, stock: 1, disponible: true, storeId: 20 },
+const products: Product[] = [
+  { id: 1, name: 'Mesa & sillas', description: '', imageUrl: null, precio: 50, stock: 2, disponible: true, storeId: 10, currencyCode: 'PEN', categoryId: null },
+  { id: 2, name: 'Lampara', description: '', imageUrl: null, precio: 20, stock: 1, disponible: true, storeId: 20, currencyCode: 'EUR', categoryId: null },
 ];
 
 describe('CatalogComponent', () => {
@@ -44,5 +44,12 @@ describe('CatalogComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('formats Peruvian prices in soles and keeps euros for the other store', () => {
+    fixture.detectChanges();
+    const prices = fixture.nativeElement.querySelectorAll('.price') as NodeListOf<HTMLElement>;
+    expect(prices[0].textContent?.replace(/\s+/g, ' ').trim()).toBe('S/ 50.00');
+    expect(prices[1].textContent).toContain('€');
   });
 });

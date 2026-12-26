@@ -1,0 +1,109 @@
+<main class="container py-4 whatsapp">
+  <h1>Bandeja de WhatsApp</h1>
+  <div class="toolbar">
+    @if (stores().length) {
+      <label for="whatsapp-store">Tienda</label>
+      <select id="whatsapp-store" class="form-select" [ngModel]="storeId()"
+        (ngModelChange)="selectStore($event)" [disabled]="busy()">
+        @for (store of stores(); track store.id) {
+          <option [ngValue]="store.id">{{ store.name }}</option>
+        }
+      </select>
+      <button type="button" class="btn btn-outline-secondary" (click)="refresh()" [disabled]="busy()">Actualizar</button>
+    } @else if (!busy() && !error()) {
+      <p>No tienes tiendas asignadas.</p>
+    }
+  </div>
+  @if (busy()) { <p role="status">Cargando…</p> }
+  @if (error()) { <p role="alert" class="alert alert-danger">{{ error() }}</p> }
+  @if (notice()) { <p role="status">{{ notice() }}</p> }
+  @if (inbox(); as box) {
+    @if (!box.phoneNumberId) {
+      <p class="alert alert-info">Esta tienda aún no tiene un número registrado en la integración.</p>
+    } @else if (!box.sendingEnabled) {
+      <p class="alert alert-info">Falta configurar el envío de mensajes para esta tienda.</p>
+    }
+    <div class="layout">
+      <aside class="panel" aria-label="Conversaciones">
+        <h2>Conversaciones</h2>
+        @for (chat of box.conversations; track chat.id) {
+          <button type="button" class="contact" [class.selected]="history()?.conversation?.id === chat.id"
+            [attr.aria-pressed]="history()?.conversation?.id === chat.id" (click)="open(chat.id)" [disabled]="busy()">
+            <strong>{{ chat.contact }}</strong>
+            <small>{{ chat.lastMessageAt * 1000 | date:'short' }}</small>
+          </button>
+        } @empty {
+          <p>Aún no hay conversaciones.</p>
+        }
+      </aside>
+      @if (history(); as thread) {
+        <section class="panel">
+          <h2>{{ thread.conversation.contact }}</h2>
+          <ol class="messages" aria-label="Historial de mensajes">
+            @for (message of thread.messages; track message.id) {
+              <li [class.outgoing]="message.direction === 'OUT'">
+                <small>{{ message.direction === 'OUT' ? 'Tienda' : 'Cliente' }} · {{ message.sentAt * 1000 | date:'short' }}</small>
+                <div>{{ message.body }}</div>
+              </li>
+            }
+          </ol>
+          @if (canReply(thread)) {
+            <form (ngSubmit)="send(thread)" #replyForm="ngForm">
+              <label for="reply">Respuesta manual</label>
+              <textarea id="reply" class="form-control mb-2" name="reply" [(ngModel)]="reply"
+                required maxlength="4096" [disabled]="busy()" rows="3"></textarea>
+              <button type="submit" class="btn btn-primary" [disabled]="busy() || replyForm.invalid || !reply.trim()">Enviar</button>
+            </form>
+          } @else {
+            <p>Para responder por texto, el envío debe estar configurado y el cliente debe haber escrito en las últimas 24 horas.</p>
+          }
+          <hr />
+          <h2>Presupuestos e incidencias</h2>
+          <div class="actions">
+            <button type="button" class="btn btn-outline-primary" (click)="edit('QUOTE')" [disabled]="busy()">Nuevo presupuesto</button>
+            <button type="button" class="btn btn-outline-primary" (click)="edit('SUPPORT')" [disabled]="busy()">Nueva incidencia</button>
+          </div>
+          @if (draft; as item) {
+            <form class="case" (ngSubmit)="save(thread, item)" #caseForm="ngForm">
+              <label for="case-title">Título</label>
+              <input id="case-title" class="form-control" name="title" [(ngModel)]="item.title" required maxlength="160" />
+              <label for="case-details">Detalles</label>
+              <textarea id="case-details" class="form-control" name="details" [(ngModel)]="item.details"
+                required maxlength="4096" rows="3"></textarea>
+              @if (item.id) {
+                <label for="case-status">Estado</label>
+                <select id="case-status" class="form-select" name="status" [(ngModel)]="item.status">
+                  @for (status of caseStatuses[item.kind]; track status) {
+                    <option [value]="status">{{ label(status) }}</option>
+                  }
+                </select>
+                @if (item.kind === 'QUOTE') {
+                  <label for="case-amount">Importe</label>
+                  <input id="case-amount" class="form-control" name="amount" [(ngModel)]="item.amount"
+                    type="number" min="0" max="9999999999.99" step="0.01" />
+                }
+              }
+              <div class="actions">
+                <button type="submit" class="btn btn-primary" [disabled]="busy() || caseForm.invalid">Guardar</button>
+                <button type="button" class="btn btn-outline-secondary" (click)="draft = null" [disabled]="busy()">Cancelar</button>
+              </div>
+            </form>
+          }
+          @for (item of thread.cases; track item.id) {
+            <article class="case">
+              <strong>{{ item.kind === 'QUOTE' ? 'Presupuesto' : 'Incidencia' }} #{{ item.id }} · {{ item.title }}</strong>
+              <p>{{ label(item.status) }} @if (item.amount !== null) { · {{ item.amount }} }</p>
+              <p class="details">{{ item.details }}</p>
+              <div class="actions">
+                <button type="button" class="btn btn-outline-secondary" (click)="edit(item.kind, item)" [disabled]="busy()">Editar</button>
+                @if (item.kind === 'QUOTE' && canReply(thread)) {
+                  <button type="button" class="btn btn-outline-primary" (click)="quoteToReply(item)" [disabled]="busy() || !!reply.trim()">Copiar en respuesta</button>
+                }
+              </div>
+            </article>
+          }
+        </section>
+      }
+    </div>
+  }
+</main>

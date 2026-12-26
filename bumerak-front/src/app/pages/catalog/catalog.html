@@ -16,10 +16,13 @@
       Tu marketplace de confianza, con múltiples tiendas, productos increíbles y las mejores
       ofertas.
     </p>
-    <a href="#productos" class="btn-hero">Explorar productos <i class="bi bi-arrow-right"></i></a>
+    <a [routerLink]="[]" fragment="productos" queryParamsHandling="preserve" class="btn-hero">
+      Explorar productos <i class="bi bi-arrow-right"></i>
+    </a>
   </div>
   <div class="hero-image">
-    <img src="https://cdn-icons-png.flaticon.com/512/3081/3081559.png" alt="Carrito de compras" />
+    <img ngSrc="https://cdn-icons-png.flaticon.com/512/3081/3081559.png"
+      width="512" height="512" priority alt="Carrito de compras" />
   </div>
 </section>
 
@@ -74,15 +77,8 @@
     @for (product of filteredProducts; track product.id) {
       <div class="product-card">
         <div class="product-image">
-          @if (product.imageUrl) {
-            <img
-              [src]="
-                product.imageUrl.startsWith('http')
-                  ? product.imageUrl
-                  : 'http://localhost:8080' + product.imageUrl
-              "
-              alt="Imagen del producto"
-            />
+          @if (product.imageUrl; as imageUrl) {
+            <img [ngSrc]="imageUrl" fill [alt]="product.name" />
           } @else {
             <i class="bi bi-box-seam placeholder-icon"></i>
           }
@@ -100,7 +96,7 @@
           }
 
           <div class="product-footer">
-<span class="price">{{ product.precio | currency:catalogCurrency.code():'narrowSymbol' }}</span>
+            <span class="price">{{ (product.precio | storePrice:product.currencyCode) ?? 'Precio no disponible' }}</span>
             <button
               class="btn-add"
               [disabled]="product.stock <= 0 || addingId === product.id"

@@ -31,7 +31,7 @@
                   [src]="
                     item.imageUrl.startsWith('http')
                       ? item.imageUrl
-                      : 'http://localhost:8080' + item.imageUrl
+                      : item.imageUrl
                   "
                   alt="Producto"
                 />
@@ -42,7 +42,9 @@
             </div>
 
             <div class="col-price" data-label="Precio">
-{{ item.precio | currency:catalogCurrency.code():'narrowSymbol' }}
+              @if (item.currencyCode || cart.currencyCode; as code) {
+                {{ item.precio | storePrice:code }}
+              }
             </div>
 
             <div class="col-qty" data-label="Cantidad">
@@ -59,7 +61,9 @@
             </div>
 
             <div class="col-subtotal" data-label="Subtotal">
-<strong>{{ item.precio * item.cantidad | currency:catalogCurrency.code():'narrowSymbol' }}</strong>
+              @if (item.currencyCode || cart.currencyCode; as code) {
+                <strong>{{ item.precio * item.cantidad | storePrice:code }}</strong>
+              }
             </div>
 
             <div class="col-action">
@@ -81,7 +85,9 @@
 
         <div class="summary-row">
           <span>Subtotal</span>
-<span>{{ cart.total | currency:(isGuest ? catalogCurrency.code() : 'EUR'):'narrowSymbol' }}</span>
+          @if (cart.currencyCode) {
+            <span>{{ cart.total | storePrice:cart.currencyCode }}</span>
+          }
         </div>
         <div class="summary-row">
           <span>Envío</span>
@@ -92,17 +98,43 @@
 
         <div class="summary-total">
           <span>Total</span>
-<span>{{ cart.total | currency:(isGuest ? catalogCurrency.code() : 'EUR'):'narrowSymbol' }}</span>
+          @if (cart.currencyCode) {
+            <span>{{ cart.total | storePrice:cart.currencyCode }}</span>
+          } @else {
+            <span>El carrito debe contener productos con una sola moneda.</span>
+          }
         </div>
 
-        <button class="btn-checkout" (click)="checkout()">
-          <i class="bi bi-credit-card"></i> Finalizar Compra
+        @if (!isGuest) {
+          <p>Tu pedido quedará pendiente de pago. El pago en línea para compras con cuenta aún no está disponible.</p>
+          <label for="cart-country">Código del país de entrega</label>
+          <input id="cart-country" class="form-control mb-3" type="text" maxlength="2"
+            placeholder="PE" [(ngModel)]="destinationCountryCode" />
+        }
+        <button class="btn-checkout" [disabled]="!cart.currencyCode" (click)="checkout()">
+          {{ isGuest ? 'Finalizar compra' : 'Crear pedido' }}
         </button>
+        @if (isGuest) {
+          <label for="cart-proforma-email" class="form-label mt-3">Correo para la proforma</label>
+          <input id="cart-proforma-email" type="email" maxlength="254" autocomplete="email"
+            class="form-control" [formControl]="proformaEmail" />
+          @if (proformaEmail.touched && proformaEmail.invalid) {
+            <small class="text-danger">Introduce una dirección de correo válida.</small>
+          }
+        }
+        <button type="button" class="btn btn-outline-primary w-100 mt-2"
+          [disabled]="sendingProforma() || (isGuest ? proformaEmail.invalid : !cart.currencyCode)"
+          (click)="sendProforma()">
+          {{ sendingProforma() ? 'Enviando proforma…' : 'Enviar proforma por correo' }}
+        </button>
+        @if (proformaMessage()) {
+          <p class="mt-2" [class.text-danger]="proformaFailed()" role="status">{{ proformaMessage() }}</p>
+        }
 
         @if (isGuest) {
           <p class="guest-warning">
             <i class="bi bi-info-circle"></i> Compra como invitado o
-            <a routerLink="/login">inicia sesión</a> para una experiencia completa.
+            <a routerLink="/login">inicia sesión</a> para comprar con tu cuenta.
           </p>
         }
       </div>

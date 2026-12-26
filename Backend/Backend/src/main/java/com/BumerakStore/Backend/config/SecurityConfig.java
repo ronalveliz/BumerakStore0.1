@@ -53,13 +53,13 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(request -> corsConfig))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers(HttpMethod.PUT, "/api/orders/*/pay").denyAll();
                     if (development) {
                         auth.requestMatchers("/v3/api-docs/**", "/v3/api-docs.yaml", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                                 .requestMatchers(HttpMethod.POST, "/api/orders/guest", "/api/orders/guest/pay").permitAll();
                     } else {
                         auth.requestMatchers("/v3/api-docs/**", "/v3/api-docs.yaml", "/swagger-ui/**", "/swagger-ui.html").denyAll()
-                                .requestMatchers(HttpMethod.POST, "/api/orders/guest", "/api/orders/guest/pay").denyAll()
-                                .requestMatchers(HttpMethod.PUT, "/api/orders/*/pay").denyAll();
+                                .requestMatchers(HttpMethod.POST, "/api/orders/guest", "/api/orders/guest/pay").denyAll();
                         if (!paymentGateway.real()) {
                             auth.requestMatchers(HttpMethod.POST, "/api/orders/guest/checkout").denyAll();
                         }
@@ -68,6 +68,7 @@ public class SecurityConfig {
                     auth
                         // 1. RUTAS PÚBLICAS
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/cart/guest/proforma").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/webhooks/whatsapp").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/webhooks/whatsapp").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()

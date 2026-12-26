@@ -1,5 +1,5 @@
+import { apiBase } from '../../api-environment';
 import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
-import { CatalogCurrency } from '../../services/catalog-currency';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
@@ -13,7 +13,6 @@ import { CommonModule } from '@angular/common';
   styleUrl: './create-product.css'
 })
 export class CreateProductComponent implements OnInit {
-  readonly catalogCurrency = inject(CatalogCurrency);
   private fb = inject(FormBuilder);
   private http = inject(HttpClient);
   private router = inject(Router);
@@ -28,13 +27,17 @@ export class CreateProductComponent implements OnInit {
     description: [''],
     precio: [0, [Validators.required, Validators.min(0.1)]],
     stock: [1, [Validators.required, Validators.min(1)]],
-    storeId: [' ', Validators.required],
+    storeId: this.fb.control<number | null>(null, Validators.required),
     imageUrl: ['']
   });
 
+  get currencyCode(): string | undefined {
+    return this.stores.find(store => store.id === this.productForm.controls.storeId.value)?.currencyCode;
+  }
+
   ngOnInit() {
     // Cargamos las tiendas del usuario logueado
-    this.http.get<any[]>('http://localhost:8080/api/stores/my-stores').subscribe({
+    this.http.get<any[]>(`${apiBase}/stores/my-stores`).subscribe({
       next: (data) => {
         this.stores = data;
         if (this.stores.length > 0) {
@@ -80,7 +83,7 @@ export class CreateProductComponent implements OnInit {
 
     const token = localStorage.getItem('token');
 
-    this.http.post('http://localhost:8080/api/products/upload', formData, {
+    this.http.post(`${apiBase}/products/upload`, formData, {
       headers: { 'Authorization': `Bearer ${token}` }
     }).subscribe({
       next: () => {

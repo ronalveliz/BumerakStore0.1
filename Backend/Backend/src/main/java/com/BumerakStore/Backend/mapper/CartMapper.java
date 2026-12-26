@@ -2,6 +2,7 @@ package com.BumerakStore.Backend.mapper;
 
 import com.BumerakStore.Backend.domain.entity.CartItem;
 import com.BumerakStore.Backend.domain.entity.ShoppingCart;
+import com.BumerakStore.Backend.domain.entity.Store;
 import com.BumerakStore.Backend.dto.response.CartResponse;
 import org.springframework.stereotype.Component;
 
@@ -20,6 +21,7 @@ public class CartMapper {
                     item.getId(),
                     item.getProduct().getId(),
                     item.getProduct().getName(),
+                    item.getProduct().getImageUrl(),
                     item.getProduct().getPrecio(),
                     item.getCantidad(),
                     subtotal
@@ -30,8 +32,8 @@ public class CartMapper {
                 .map(CartResponse.CartItemResponse::subtotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        Long storeId = cart.getItems().isEmpty() ? null : cart.getItems().get(0).getProduct().getStore().getId();
-
-        return new CartResponse(cart.getId(), storeId, items, total);
+        Store store = cart.getItems().isEmpty() ? null : cart.getItems().getFirst().getProduct().getStore();
+        return new CartResponse(cart.getId(), store == null ? null : store.getId(),
+                store == null ? null : store.getCurrencyCode(), items, total);
     }
 }

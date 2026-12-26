@@ -2,6 +2,8 @@ package com.BumerakStore.Backend.domain.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 
@@ -30,6 +32,10 @@ public class Product {
 
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal precio;
+
+    @Column(nullable = false, length = 3)
+    @JdbcTypeCode(SqlTypes.CHAR)
+    private String currencyCode;
 
     @Column(nullable = false)
     private Integer stock;

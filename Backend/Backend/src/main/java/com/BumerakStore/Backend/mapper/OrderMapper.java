@@ -32,6 +32,8 @@ public class OrderMapper {
                 order.getStore().getId(),
                 order.getStatus().name(),
                 order.getTotal(),
+                order.getCurrencyCode(),
+                order.getDestinationCountryCode(),
                 order.getCreatedAt(),
                 items
         );

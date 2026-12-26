@@ -1,12 +1,15 @@
+import { apiBase } from '../../api-environment';
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { OrderResponse } from '../../services/order';
+import { StorePricePipe } from '../../store-price.pipe';
 
 @Component({
   selector: 'app-my-orders',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, StorePricePipe],
   templateUrl: './my-orders.html',
   styleUrl: './my-orders.css',
 })
@@ -14,7 +17,7 @@ export class MyOrdersComponent implements OnInit {
   private http = inject(HttpClient);
   private cdr = inject(ChangeDetectorRef);
 
-  orders: any[] = [];
+  orders: OrderResponse[] = [];
   loading = false;
   error = '';
   expandedId: number | null = null;
@@ -22,7 +25,7 @@ export class MyOrdersComponent implements OnInit {
     return (
       (
         {
-          PENDING: 'Pendiente',
+          PENDING: 'Pendiente de pago',
           PAID: 'Pagado',
           SHIPPED: 'Enviado',
           DELIVERED: 'Entregado',
@@ -38,7 +41,7 @@ export class MyOrdersComponent implements OnInit {
   loadOrders() {
     this.loading = true;
     this.error = '';
-    this.http.get<any[]>('http://localhost:8080/api/orders/my-orders').subscribe({
+    this.http.get<OrderResponse[]>(`${apiBase}/orders/my-orders`).subscribe({
       next: (data) => {
         this.orders = data;
         this.loading = false;

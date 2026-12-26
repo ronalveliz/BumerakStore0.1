@@ -1,32 +1,39 @@
+import { apiBase } from '../api-environment';
 import { Service, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { OrderResponse } from './order';
 
 export interface Store {
   id: number;
   name: string;
-  description: string;
-  imageUrl: string;
+  description: string | null;
+  imageUrl: string | null;
   ownerId: number;
   status: string;
-  whatsappNumber?: string | null;
+  countryCode: string;
+  currencyCode: string;
+  whatsappNumber: string | null;
 }
 
 export interface StoreSettings {
   store: Store;
+  contactEmail: string | null;
   bankName: string | null;
   accountHolder: string | null;
   accountNumber: string | null;
   yapeNumber: string | null;
 }
 
-export interface StoreSettingsUpdate extends Omit<StoreSettings, 'store'> {
-  store: Pick<Store, 'name' | 'description' | 'imageUrl' | 'whatsappNumber'>;
+export type StoreSale = Pick<OrderResponse, 'id' | 'status' | 'total' | 'currencyCode' | 'createdAt'>;
+
+export interface StoreSettingsUpdate extends Omit<StoreSettings, 'store' | 'contactEmail'> {
+  store: Pick<Store, 'name' | 'description' | 'imageUrl' | 'whatsappNumber'> & { contactEmail: string };
 }
 
 @Service()
 export class StoreService {
-  private apiUrl = 'http://localhost:8080/api/stores';
+  private apiUrl = `${apiBase}/stores`;
   private http = inject(HttpClient);
 
   // ESTE ES EL MÉTODO QUE FALTABA
@@ -38,7 +45,16 @@ export class StoreService {
     return this.http.get<Store[]>(`${this.apiUrl}/my-stores`);
   }
 
-  requestStore(data: { name: string, description: string, imageUrl: string, whatsappNumber?: string | null }): Observable<Store> {
+  getSales(id: number): Observable<StoreSale[]> {
+    return this.http.get<StoreSale[]>(`${this.apiUrl}/${id}/sales`);
+  }
+
+  requestStore(data: Pick<Store, 'name' | 'description' | 'imageUrl'> & {
+    countryCode: string;
+    currencyCode: string;
+    whatsappNumber?: string | null;
+    contactEmail?: string;
+  }): Observable<Store> {
     return this.http.post<Store>(`${this.apiUrl}/request`, data);
   }
 
@@ -50,11 +66,23 @@ export class StoreService {
     return this.http.get<StoreSettings>(`${this.apiUrl}/${id}/settings`);
   }
 
+  getGmailConnection(id: number): Observable<{ connected: boolean }> {
+    return this.http.get<{ connected: boolean }>(`${this.apiUrl}/${id}/settings/gmail`);
+  }
+
+  connectGmail(id: number, appPassword: string): Observable<{ connected: boolean }> {
+    return this.http.put<{ connected: boolean }>(`${this.apiUrl}/${id}/settings/gmail`, { appPassword });
+  }
+
+  disconnectGmail(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${id}/settings/gmail`);
+  }
+
   updateSettings(id: number, settings: StoreSettingsUpdate): Observable<StoreSettings> {
     return this.http.put<StoreSettings>(`${this.apiUrl}/${id}/settings`, settings);
   }
 
   addEmployee(storeId: number, email: string, position: string): Observable<any> {
-    return this.http.post(`${this.apiUrl}/${storeId}/employees`, { email, position });
+    return this.http.post(`${this.apiUrl}/${storeId}/employees`, { email, position }, { responseType: 'text' });
   }
 }

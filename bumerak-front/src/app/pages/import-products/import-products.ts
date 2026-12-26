@@ -1,5 +1,5 @@
+import { apiBase } from '../../api-environment';
 import { Component, inject, ChangeDetectorRef, OnInit } from '@angular/core';
-import { CatalogCurrency } from '../../services/catalog-currency';
 import { HttpClient } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
@@ -14,7 +14,6 @@ import * as XLSX from 'xlsx';
   styleUrl: './import-products.css'
 })
 export class ImportProductsComponent implements OnInit {
-  readonly catalogCurrency = inject(CatalogCurrency);
   private http = inject(HttpClient);
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
@@ -26,9 +25,13 @@ export class ImportProductsComponent implements OnInit {
   stores: any[] = [];
   selectedStoreId: number | null = null;
 
+  get currencyCode(): string | undefined {
+    return this.stores.find(store => store.id === this.selectedStoreId)?.currencyCode;
+  }
+
   ngOnInit() {
     // Cargamos TODAS las tiendas (solo el Admin puede hacer esto)
-    this.http.get<any[]>('http://localhost:8080/api/admin/stores').subscribe({
+    this.http.get<any[]>(`${apiBase}/admin/stores`).subscribe({
       next: (data) => {
         this.stores = data;
         // Seleccionamos la primera tienda por defecto si hay alguna
@@ -89,7 +92,7 @@ export class ImportProductsComponent implements OnInit {
       imageUrl: prod.imageUrl || null
     }));
 
-    this.http.post('http://localhost:8080/api/products/bulk', bulkData, {
+    this.http.post(`${apiBase}/products/bulk`, bulkData, {
       headers: { 'Authorization': `Bearer ${token}` }
     }).subscribe({
       next: () => {

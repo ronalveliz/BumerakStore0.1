@@ -3,24 +3,24 @@
     <div class="col-md-6">
       <div class="card shadow border-0">
         <div class="card-header bg-dark text-white py-3">
-          <h1 class="h4 mb-0">{{ isRealGuest ? 'Pago con Yape o tarjeta' : 'Pago de prueba' }}</h1>
+          <h1 class="h4 mb-0">{{ isRealGuest ? 'Pago con Yape o tarjeta' : isDemoGuest ? 'Pago de prueba' : 'Pago' }}</h1>
         </div>
         <div class="card-body p-4">
-          @if (isGuest && !guestOrders.length) {
+          @if (!guestOrders.length) {
             <p>No hay una compra preparada para pagar en esta pestaña.</p>
             <a routerLink="/cart" class="btn btn-primary">Ir al carrito</a>
-          } @else {
-            @if (isGuest) {
-              <ul class="list-group mb-3">
-                @for (order of guestOrders; track order.id) {
-                  <li class="list-group-item d-flex justify-content-between">
-                    <span>{{ order.storeName || 'Pedido #' + order.id }}</span>
-<strong>{{ order.total | currency:currency:'narrowSymbol' }}</strong>
-                  </li>
-                }
-              </ul>
-<p class="d-flex justify-content-between"><span>Total</span><strong>{{ total | currency:currency:'narrowSymbol' }}</strong></p>
-            }
+          } @else if (currency; as orderCurrency) {
+            <ul class="list-group mb-3">
+              @for (order of guestOrders; track order.id) {
+                <li class="list-group-item d-flex justify-content-between">
+                  <span>{{ order.storeName || 'Pedido #' + order.id }}</span>
+                  <strong>{{ order.total | currency:orderCurrency:'code' }}</strong>
+                </li>
+              }
+            </ul>
+            <p class="d-flex justify-content-between">
+              <span>Total</span><strong>{{ total | currency:orderCurrency:'code' }}</strong>
+            </p>
             @if (paid) {
               <p class="alert alert-success" role="status">{{ isRealGuest ? 'Pago confirmado.' : 'Pago de prueba confirmado.' }}</p>
               <button type="button" class="btn btn-primary" (click)="finish()">Volver al catálogo</button>
@@ -72,14 +72,18 @@
                   </button>
                 }
               }
-            } @else {
+            } @else if (isDemoGuest) {
               <p>Esta operación simula el pago y no realiza ningún cargo.</p>
               <button type="button" class="btn btn-success w-100" (click)="pay()"
-                [disabled]="isProcessing || (!isGuest && !orderId)">
+                [disabled]="isProcessing">
                 {{ isProcessing ? 'Procesando…' : 'Confirmar pago de prueba' }}
               </button>
+            } @else {
+              <p role="alert">No se pudo identificar el método de pago de este pedido.</p>
             }
             @if (error) { <p class="alert alert-danger mt-3" role="alert">{{ error }}</p> }
+          } @else {
+            <p role="alert">No se pudo identificar la moneda de este pedido.</p>
           }
         </div>
       </div>

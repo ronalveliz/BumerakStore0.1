@@ -1,5 +1,5 @@
+import { apiBase } from '../../api-environment';
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
-import { CatalogCurrency } from '../../services/catalog-currency';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -13,7 +13,6 @@ import { CommonModule } from '@angular/common';
   styleUrl: './edit-product.css',
 })
 export class EditProductComponent implements OnInit {
-  readonly catalogCurrency = inject(CatalogCurrency);
   private fb = inject(FormBuilder);
   private http = inject(HttpClient);
   private route = inject(ActivatedRoute);
@@ -21,6 +20,7 @@ export class EditProductComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   productId: number | null = null;
+  currencyCode: string | undefined;
   isProcessing = false;
   previewUrl: string | null = null;
   returnUrl = '/profile';
@@ -47,8 +47,9 @@ export class EditProductComponent implements OnInit {
   loadProduct() {
     if (!this.productId) return;
 
-    this.http.get<any>(`http://localhost:8080/api/products/${this.productId}`).subscribe({
+    this.http.get<any>(`${apiBase}/products/${this.productId}`).subscribe({
       next: (prod) => {
+        this.currencyCode = prod.currencyCode;
         // Rellenamos el formulario con los datos que vienen del backend
         this.editForm.patchValue({
           name: prod.name,
@@ -62,7 +63,7 @@ export class EditProductComponent implements OnInit {
         if (prod.imageUrl) {
           this.previewUrl = prod.imageUrl.startsWith('http')
             ? prod.imageUrl
-            : 'http://localhost:8080' + prod.imageUrl;
+            : prod.imageUrl;
         }
 
         this.cdr.detectChanges(); // Forzamos la actualización de la vista
@@ -86,7 +87,7 @@ export class EditProductComponent implements OnInit {
       imageUrl: this.editForm.value.imageUrl,
     };
 
-    this.http.put(`http://localhost:8080/api/products/${this.productId}`, updateData).subscribe({
+    this.http.put(`${apiBase}/products/${this.productId}`, updateData).subscribe({
       next: () => {
         alert('Producto actualizado correctamente');
         this.router.navigate([this.returnUrl]);

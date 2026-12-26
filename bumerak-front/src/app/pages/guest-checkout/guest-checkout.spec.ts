@@ -1,16 +1,20 @@
+import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { GuestCheckout } from './guest-checkout';
+import { GuestCheckoutComponent } from './guest-checkout';
 
-describe('GuestCheckout', () => {
-  let component: GuestCheckout;
-  let fixture: ComponentFixture<GuestCheckout>;
+describe('GuestCheckoutComponent', () => {
+  let component: GuestCheckoutComponent;
+  let fixture: ComponentFixture<GuestCheckoutComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [GuestCheckout],
+      imports: [GuestCheckoutComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(GuestCheckout);
+    fixture = TestBed.createComponent(GuestCheckoutComponent);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

@@ -1,16 +1,20 @@
+import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { EditProduct } from './edit-product';
+import { EditProductComponent } from './edit-product';
 
-describe('EditProduct', () => {
-  let component: EditProduct;
-  let fixture: ComponentFixture<EditProduct>;
+describe('EditProductComponent', () => {
+  let component: EditProductComponent;
+  let fixture: ComponentFixture<EditProductComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [EditProduct],
+      imports: [EditProductComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(EditProduct);
+    fixture = TestBed.createComponent(EditProductComponent);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

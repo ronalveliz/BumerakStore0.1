@@ -11,6 +11,8 @@ public record OrderResponse(
         Long storeId,
         String status,
         BigDecimal total,
+        String currencyCode,
+        String destinationCountryCode,
         LocalDateTime createdAt,
         List<OrderItemResponse> items
 ) {

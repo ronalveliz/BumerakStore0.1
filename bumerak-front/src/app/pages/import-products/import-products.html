@@ -9,7 +9,7 @@
         <label class="form-label fw-bold">1. Selecciona la tienda de destino</label>
         <select class="form-select" [(ngModel)]="selectedStoreId">
           @for (store of stores; track store.id) {
-            <option [value]="store.id">
+            <option [ngValue]="store.id">
               {{ store.name }} (ID: {{ store.id }}) - {{ store.status }}
             </option>
           } @empty {
@@ -44,7 +44,7 @@
               @for (prod of previewData; track prod.name) {
                 <tr>
                   <td>{{ prod.name }}</td>
-<td>{{ prod.precio }} {{ catalogCurrency.code() }}</td>
+<td>{{ prod.precio }} {{ currencyCode }}</td>
                   <td>{{ prod.stock }}</td>
                 </tr>
               }

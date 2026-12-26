@@ -5,6 +5,7 @@ import com.BumerakStore.Backend.domain.enums.OrderStatus;
 import com.BumerakStore.Backend.dto.request.GuestOrderRequest;
 import com.BumerakStore.Backend.dto.request.GuestCheckoutRequest;
 import com.BumerakStore.Backend.dto.response.OrderResponse;
+import com.BumerakStore.Backend.dto.response.StoreSaleResponse;
 import com.BumerakStore.Backend.exception.BusinessException;
 import com.BumerakStore.Backend.exception.ResourceNotFoundException;
 import com.BumerakStore.Backend.mapper.OrderMapper;
@@ -29,7 +30,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class OrderService {
-    public record GuestCheckout(List<GuestReceipt> orders, String currency) {}
+    public record GuestCheckout(List<GuestReceipt> orders, String currency, boolean realPayment) {}
     public record GuestReceipt(Long id, String storeName, BigDecimal total, OrderStatus status) {}
 
     private final OrderRepository orderRepository;
@@ -41,11 +42,20 @@ public class OrderService {
     private final EmailService emailService;
     private final DlocalGateway paymentGateway;
 
+    @Transactional(readOnly = true)
+    public List<StoreSaleResponse> getStoreSales(Long storeId) {
+        accessService.assertOwnerOrAdmin(storeId);
+        return orderRepository.findByStoreIdOrderByCreatedAtDescIdDesc(storeId).stream()
+                .map(order -> new StoreSaleResponse(order.getId(), order.getStatus(), order.getTotal(),
+                        order.getCurrencyCode(), order.getCreatedAt()))
+                .toList();
+    }
+
     /**
      * Crea un pedido a partir del carrito del usuario logueado.
      */
     @Transactional
-    public OrderResponse createOrderFromCart() {
+    public OrderResponse createOrderFromCart(String destinationCountryCode) {
         User user = accessService.getCurrentUser();
         ShoppingCart cart = cartRepository.findByUserId(user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Carrito no encontrado"));
@@ -64,6 +74,7 @@ public class OrderService {
 
         Store store = accessService.getStore(storeId);
         Order order = new Order();
+        setOrderMarket(order, store, destinationCountryCode);
         order.setUser(user);
         order.setStore(store);
         order.setStatus(OrderStatus.PENDING);
@@ -75,6 +86,7 @@ public class OrderService {
         // Convertir CartItem a OrderItem y calcular total
         for (CartItem cartItem : cart.getItems()) {
             Product product = cartItem.getProduct();
+            assertProductCurrency(product, store);
 
             if (productRepository.reserveStock(product.getId(), cartItem.getCantidad()) == 0) {
                 throw new BusinessException("Stock insuficiente para el producto: " + product.getName());
@@ -100,7 +112,7 @@ public class OrderService {
         // Generar PDF y enviar correo
         byte[] pdf = pdfService.generateInvoice(savedOrder);
         String emailTo = savedOrder.getGuestEmail() != null ? savedOrder.getGuestEmail() : savedOrder.getUser().getEmail();
-        emailService.sendInvoiceEmail(emailTo, pdf, String.valueOf(savedOrder.getId()));
+        emailService.sendInvoiceEmail(emailTo, store.getId(), store.getContactEmail(), pdf, String.valueOf(savedOrder.getId()));
 
         // Vaciar el carrito
         cart.getItems().clear();
@@ -115,7 +127,7 @@ public class OrderService {
      */
     @Transactional
     public OrderResponse createGuestOrder(GuestOrderRequest request) {
-        return orderMapper.toResponse(saveGuestOrder(request, null, "EUR"));
+        return orderMapper.toResponse(saveGuestOrder(request, null));
     }
 
     @Transactional
@@ -134,9 +146,15 @@ public class OrderService {
         if (request.orders().stream().map(GuestOrderRequest::storeId).distinct().count() != request.orders().size()) {
             throw new BusinessException("Solo se admite un pedido por tienda");
         }
+        if (request.orders().stream().map(GuestOrderRequest::destinationCountryCode).distinct().count() != 1) {
+            throw new BusinessException("La compra debe tener un solo país de entrega.");
+        }
         List<Order> orders = new ArrayList<>();
         for (GuestOrderRequest order : request.orders()) {
-            orders.add(saveGuestOrder(order, hash, paymentGateway.real() ? "PEN" : "EUR"));
+            orders.add(saveGuestOrder(order, hash));
+        }
+        if (orders.stream().map(Order::getCurrencyCode).distinct().count() != 1) {
+            throw new BusinessException("La compra debe usar una sola moneda.");
         }
         return guestReceipt(orders);
     }
@@ -148,7 +166,7 @@ public class OrderService {
             throw new ResourceNotFoundException("Compra de invitado no encontrada");
         }
         for (Order order : orders) {
-            if ("PEN".equals(order.getCurrencyCode())) {
+            if (paymentGateway.real()) {
                 throw new BusinessException("Esta compra requiere confirmación de la pasarela");
             }
             if (order.getStatus() == OrderStatus.PENDING) {
@@ -164,7 +182,7 @@ public class OrderService {
         return new GuestCheckout(orders.stream()
                 .map(order -> new GuestReceipt(order.getId(), order.getStore().getName(),
                         order.getTotal(), order.getStatus()))
-                .toList(), orders.getFirst().getCurrencyCode());
+                .toList(), orders.getFirst().getCurrencyCode(), paymentGateway.real());
     }
 
     static String checkoutHash(String token) {
@@ -176,13 +194,17 @@ public class OrderService {
         }
     }
 
-    private Order saveGuestOrder(GuestOrderRequest request, String checkoutHash, String currency) {
+    private Order saveGuestOrder(GuestOrderRequest request, String checkoutHash) {
         Store store = accessService.getStore(request.storeId());
 
         Order order = new Order();
+        setOrderMarket(order, store, request.destinationCountryCode());
+        if (checkoutHash != null && paymentGateway.real()
+                && !paymentGateway.supports(order.getDestinationCountryCode(), order.getCurrencyCode())) {
+            throw new BusinessException("La pasarela no admite el país y la moneda de esta tienda.");
+        }
         order.setGuestEmail(request.guestEmail());
         order.setGuestCheckoutHash(checkoutHash);
-        order.setCurrencyCode(currency);
         order.setStore(store);
         order.setStatus(OrderStatus.PENDING);
         order.setCreatedAt(LocalDateTime.now());
@@ -198,6 +220,7 @@ public class OrderService {
             if (!product.getStore().getId().equals(store.getId())) {
                 throw new BusinessException("El producto " + product.getName() + " no pertenece a esta tienda");
             }
+            assertProductCurrency(product, store);
 
             if (productRepository.reserveStock(product.getId(), itemRequest.cantidad()) == 0) {
                 throw new BusinessException("Stock insuficiente para: " + product.getName());
@@ -222,29 +245,29 @@ public class OrderService {
         Order savedOrder = orderRepository.save(order);
         byte[] pdf = pdfService.generateInvoice(savedOrder);
         String orderId = String.valueOf(savedOrder.getId());
+        Long storeId = store.getId();
+        String storeEmail = store.getContactEmail();
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                emailService.sendInvoiceEmail(request.guestEmail(), pdf, orderId);
+                emailService.sendInvoiceEmail(request.guestEmail(), storeId, storeEmail, pdf, orderId);
             }
         });
         return savedOrder;
     }
 
-    @Transactional
-    public void markOrderAsPaid(Long orderId) {
-        Long userId = accessService.getCurrentUser().getId();
-        Order order = orderRepository.findById(orderId)
-                .filter(candidate -> candidate.getUser() != null && candidate.getUser().getId().equals(userId))
-                .orElseThrow(() -> new ResourceNotFoundException("Pedido no encontrado"));
-
-        // Solo se pueden confirmar pedidos pendientes.
-        if (order.getStatus() != OrderStatus.PENDING) {
-            throw new BusinessException("El pedido no está pendiente de pago");
+    private void setOrderMarket(Order order, Store store, String destinationCountryCode) {
+        if (destinationCountryCode == null || !destinationCountryCode.equals(store.getCountryCode())) {
+            throw new BusinessException("El país de entrega debe coincidir con el país de la tienda.");
         }
+        order.setDestinationCountryCode(destinationCountryCode);
+        order.setCurrencyCode(store.getCurrencyCode());
+    }
 
-        order.setStatus(OrderStatus.PAID);
-        orderRepository.save(order);
+    private void assertProductCurrency(Product product, Store store) {
+        if (!store.getCurrencyCode().equals(product.getCurrencyCode())) {
+            throw new BusinessException("La moneda del producto debe coincidir con la moneda de la tienda.");
+        }
     }
 
     @Transactional(readOnly = true) // <-- AÑADE ESTA LÍNEA

@@ -35,6 +35,8 @@ springdoc:
     enabled: false
 
 app:
+  mail:
+    store-encryption-key: ${STORE_GMAIL_ENCRYPTION_KEY:}
   jwt:
     secret: ${JWT_SECRET}
     expiration-ms: 86400000
@@ -43,4 +45,4 @@ app:
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:}
   admin:
-    bootstrap-enabled: ${ADMIN_BOOTSTRAP_ENABLED:true}
+    bootstrap-enabled: ${ADMIN_BOOTSTRAP_ENABLED:false}

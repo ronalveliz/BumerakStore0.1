@@ -19,5 +19,5 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     List<Order> findByUserId(Long userId);
 
     // Pedidos recibidos por una tienda
-    List<Order> findByStoreId(Long storeId);
+    List<Order> findByStoreIdOrderByCreatedAtDescIdDesc(Long storeId);
 }

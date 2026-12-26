@@ -3,6 +3,8 @@ package com.BumerakStore.Backend.domain.entity;
 import com.BumerakStore.Backend.domain.enums.OrderStatus;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -33,8 +35,12 @@ public class Order {
     private String guestCheckoutHash;
 
     @Column(name = "currency_code", nullable = false, length = 3)
-    @Builder.Default
-    private String currencyCode = "EUR";
+    @JdbcTypeCode(SqlTypes.CHAR)
+    private String currencyCode;
+
+    @Column(nullable = false, length = 2)
+    @JdbcTypeCode(SqlTypes.CHAR)
+    private String destinationCountryCode;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "store_id", nullable = false)

@@ -3,15 +3,16 @@ package com.BumerakStore.Backend.service;
 import com.BumerakStore.Backend.domain.entity.Product;
 import com.BumerakStore.Backend.domain.entity.Store;
 import com.BumerakStore.Backend.dto.request.ProductRequest;
-import com.BumerakStore.Backend.dto.request.ProductUpdateRequest;
 import com.BumerakStore.Backend.dto.response.ProductResponse;
+import com.BumerakStore.Backend.exception.BusinessException;
 import com.BumerakStore.Backend.exception.ResourceNotFoundException;
 import com.BumerakStore.Backend.mapper.ProductMapper;
 import com.BumerakStore.Backend.repository.ProductRepository;
-import com.BumerakStore.Backend.repository.StoreRepository;
+import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -23,30 +24,14 @@ public class ProductService {
     private final ProductMapper productMapper;
     private final StoreAccessService accessService;
     private final FileService fileService;
-    private final StoreRepository storeRepository;
+    private final Validator validator;
 
     /**
      * Crea un producto. Valida que el usuario sea el dueño o empleado de la tienda.
      */
     @Transactional
     public ProductResponse createProduct(ProductRequest request) {
-        // 1. Validar acceso (lanza excepción si no es dueño/empleado/admin)
-        accessService.assertCanManageStore(request.storeId());
-
-        // 2. Obtener la tienda
-        Store store = accessService.getStore(request.storeId());
-
-        // 3. Crear el producto
-        Product product = Product.builder()
-                .name(request.name())
-                .description(request.description())
-                .precio(request.precio())
-                .stock(request.stock())
-                .disponible(true)
-                .store(store)
-                .build();
-
-        return productMapper.toResponse(productRepository.save(product));
+        return createProductWithImage(request, null, request.imageUrl());
     }
 
     /**
@@ -72,17 +57,8 @@ public class ProductService {
     }
 
     @Transactional
-    public ProductResponse createProductWithImage(ProductRequest request, org.springframework.web.multipart.MultipartFile file, String imageUrl) {
-        // 1. Validar que el nombre no sea nulo (aunque el frontend falle, el backend se protege)
-        if (request.name() == null || request.name().trim().isEmpty()) {
-            throw new RuntimeException("El nombre del producto es obligatorio");
-        }
-
-        accessService.assertCanManageStore(request.storeId());
-
-        // 2. Buscar la tienda. Si no existe, error.
-        Store store = storeRepository.findById(request.storeId())
-                .orElseThrow(() -> new RuntimeException("Tienda no encontrada con ID: " + request.storeId()));
+    public ProductResponse createProductWithImage(ProductRequest request, MultipartFile file, String imageUrl) {
+        Store store = validateProductStore(request);
 
         String finalImageUrl = null;
         if (file != null && !file.isEmpty()) {
@@ -92,18 +68,32 @@ public class ProductService {
             finalImageUrl = imageUrl;
         }
 
-        // 3. Construir el producto vinculándolo a la tienda encontrada
-        Product product = Product.builder()
+        return productMapper.toResponse(saveNewProduct(request, store, finalImageUrl));
+    }
+
+    private Store validateProductStore(ProductRequest request) {
+        if (request == null) {
+            throw new BusinessException("Faltan los datos del producto.");
+        }
+        var violations = validator.validate(request);
+        if (!violations.isEmpty()) {
+            var violation = violations.iterator().next();
+            throw new BusinessException(violation.getPropertyPath() + " " + violation.getMessage());
+        }
+        accessService.assertCanManageStore(request.storeId());
+        return accessService.getStore(request.storeId());
+    }
+
+    private Product saveNewProduct(ProductRequest request, Store store, String imageUrl) {
+        return productRepository.save(Product.builder()
                 .name(request.name())
                 .description(request.description())
                 .precio(request.precio())
+                .currencyCode(store.getCurrencyCode())
                 .stock(request.stock())
-                .disponible(true)
-                .imageUrl(finalImageUrl)
+                .imageUrl(imageUrl)
                 .store(store)
-                .build();
-
-        return productMapper.toResponse(productRepository.save(product));
+                .build());
     }
 
     @Transactional
@@ -166,25 +156,7 @@ public class ProductService {
     @Transactional
     public void bulkCreateProducts(List<ProductRequest> requests) {
         for (ProductRequest req : requests) {
-            // Validamos que el usuario pueda gestionar esa tienda
-            accessService.assertCanManageStore(req.storeId());
-
-            // Buscamos la tienda
-            Store store = storeRepository.findById(req.storeId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Tienda no encontrada: " + req.storeId()));
-
-            // Construimos y guardamos el producto
-            Product product = Product.builder()
-                    .name(req.name())
-                    .description(req.description())
-                    .precio(req.precio())
-                    .stock(req.stock())
-                    .disponible(true)
-                    .imageUrl(req.imageUrl()) // Si el Excel traía URL de imagen
-                    .store(store)
-                    .build();
-
-            productRepository.save(product);
+            saveNewProduct(req, validateProductStore(req), req.imageUrl());
         }
     }
 }

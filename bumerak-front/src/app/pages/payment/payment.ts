@@ -1,11 +1,10 @@
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
+import { Router, RouterLink } from '@angular/router';
 import { CurrencyPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { GuestPayment, RealPaymentState } from '../../services/guest-payment';
-import { CatalogCurrency } from '../../services/catalog-currency';
+import { CheckoutConfig } from '../../services/checkout-config';
 
 @Component({
   selector: 'app-payment',
@@ -14,18 +13,16 @@ import { CatalogCurrency } from '../../services/catalog-currency';
   styleUrl: './payment.css',
 })
 export class PaymentComponent implements OnInit {
-  private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly http = inject(HttpClient);
   private readonly guestPayment = inject(GuestPayment);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly fb = inject(FormBuilder).nonNullable;
-  readonly checkoutConfig = inject(CatalogCurrency);
+  readonly checkoutConfig = inject(CheckoutConfig);
 
-  readonly isGuest = this.route.snapshot.data['guest'] === true;
-  readonly guestSession = this.isGuest ? this.guestPayment.session : null;
-  readonly currency = this.guestSession?.receipt?.currency ?? 'EUR';
-  readonly isRealGuest = this.isGuest && this.currency === 'PEN';
+  readonly guestSession = this.guestPayment.session;
+  readonly currency = this.guestSession?.receipt?.currency;
+  readonly isRealGuest = this.guestSession?.receipt?.realPayment === true;
+  readonly isDemoGuest = this.guestSession?.receipt?.realPayment === false;
   readonly paymentForm = this.fb.group({
     method: this.fb.control<'CARD' | 'YP'>('CARD'),
     name: ['', [Validators.required, Validators.maxLength(100)]],
@@ -33,7 +30,6 @@ export class PaymentComponent implements OnInit {
     phone: ['', Validators.pattern(/^9[0-9]{8}$/)],
   });
   realState: RealPaymentState | null = null;
-  orderId: number | null = null;
   isProcessing = false;
   paid = this.guestOrders.length > 0 && this.guestOrders.every(order => order.status === 'PAID');
   error = '';
@@ -47,10 +43,7 @@ export class PaymentComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.route.paramMap.subscribe(params => {
-      this.orderId = Number(params.get('orderId')) || null;
-    });
-    if (this.isRealGuest && this.guestSession && !this.paid) void this.refresh();
+    if (this.isRealGuest && this.currency && !this.paid) void this.refresh();
   }
 
   async refresh(): Promise<void> {
@@ -78,7 +71,7 @@ export class PaymentComponent implements OnInit {
   }
 
   async pay(): Promise<void> {
-    if (this.isProcessing || this.paid) return;
+    if (this.isProcessing || this.paid || !this.currency) return;
     this.isProcessing = true;
     this.error = '';
     try {
@@ -88,12 +81,9 @@ export class PaymentComponent implements OnInit {
         ));
         this.acceptStatus(state);
         if (state.redirectUrl) window.location.assign(state.redirectUrl);
-      } else if (this.isGuest && !this.isRealGuest && this.guestSession && this.guestOrders.length) {
+      } else if (this.isDemoGuest && this.guestSession && this.guestOrders.length) {
         await firstValueFrom(this.guestPayment.pay(this.guestSession.token));
         this.paid = true;
-      } else if (!this.isGuest && this.orderId) {
-        await firstValueFrom(this.http.put(`http://localhost:8080/api/orders/${this.orderId}/pay`, {}));
-        await this.router.navigate(['/profile']);
       }
     } catch (error) {
       const response = error as { error?: { message?: string } };

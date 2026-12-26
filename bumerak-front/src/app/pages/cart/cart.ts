@@ -1,20 +1,20 @@
-import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
-import { CatalogCurrency } from '../../services/catalog-currency';
+import { StorePricePipe } from '../../store-price.pipe';
+import { Component, OnInit, ChangeDetectorRef, inject, signal } from '@angular/core';
 import { CartService } from '../../services/cart';
 import { GuestPayment } from '../../services/guest-payment';
 import { Auth } from '../../services/auth';
-import { CurrencyPipe, CommonModule } from '@angular/common';
+import { CommonModule } from '@angular/common';
+import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink, Router } from '@angular/router';
 
 @Component({
   selector: 'app-cart',
   standalone: true,
-  imports: [CurrencyPipe, CommonModule, RouterLink],
+  imports: [StorePricePipe, CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
   templateUrl: './cart.html',
   styleUrl: './cart.css',
 })
 export class CartComponent implements OnInit {
-  readonly catalogCurrency = inject(CatalogCurrency);
   private cartService = inject(CartService);
   private guestPayment = inject(GuestPayment);
   private authService = inject(Auth);
@@ -23,6 +23,37 @@ export class CartComponent implements OnInit {
 
   cart: any = { items: [], total: 0 };
   isGuest: boolean = false;
+  destinationCountryCode = '';
+  readonly sendingProforma = signal(false);
+  readonly proformaMessage = signal('');
+  readonly proformaFailed = signal(false);
+  readonly proformaEmail = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.email, Validators.maxLength(254)],
+  });
+
+  sendProforma() {
+    if (this.sendingProforma() || !this.cart.items.length || (this.isGuest && this.proformaEmail.invalid)) return;
+    this.sendingProforma.set(true);
+    this.proformaMessage.set('');
+    this.proformaFailed.set(false);
+    const request = this.isGuest
+      ? this.cartService.sendGuestProforma(this.proformaEmail.value, this.cartService.getGuestCart())
+      : this.cartService.sendProforma();
+    request.subscribe({
+      next: () => {
+        this.proformaMessage.set(this.isGuest
+          ? 'Enviamos la proforma al correo indicado.'
+          : 'Enviamos la proforma al correo de tu cuenta.');
+        this.sendingProforma.set(false);
+      },
+      error: err => {
+        this.proformaFailed.set(true);
+        this.proformaMessage.set(err.error?.message || 'No se pudo enviar la proforma. Inténtalo de nuevo.');
+        this.sendingProforma.set(false);
+      },
+    });
+  }
 
   get hasPendingGuestPayment(): boolean {
     return this.isGuest && this.guestPayment.session?.receipt?.orders.some(order => order.status === 'PENDING') === true;
@@ -40,6 +71,8 @@ export class CartComponent implements OnInit {
       this.cartService.syncGuestCount();
       this.cart = {
         items: guestCart,
+        currencyCode: guestCart.every(item => item.currencyCode === guestCart[0]?.currencyCode)
+          ? guestCart[0]?.currencyCode : null,
         total: guestCart.reduce((acc, item) => acc + item.precio * item.cantidad, 0),
       };
       this.cdr.detectChanges();
@@ -62,14 +95,13 @@ export class CartComponent implements OnInit {
       // Si es invitado, lo mandamos al checkout de invitados (lo haremos luego)
       this.router.navigate(['/guest-checkout']);
     } else {
-      this.cartService.checkout().subscribe({
-        next: (orderResponse: any) => {
-          // Capturamos el ID del pedido que nos devuelve el backend
-          const orderId = orderResponse.id;
-          alert('Pedido creado. Redirigiendo al pago...');
-          // Lo enviamos a la pasarela de pago con el ID del pedido
-          this.router.navigate(['/payment', orderId]);
-        },
+      const destination = this.destinationCountryCode.trim().toUpperCase();
+      if (!/^[A-Z]{2}$/.test(destination)) {
+        alert('Introduce el código de dos letras del país de entrega.');
+        return;
+      }
+      this.cartService.checkout(destination).subscribe({
+        next: () => this.router.navigate(['/my-orders']),
         error: (err: any) => alert('Error: ' + (err.error?.message || 'Revisa tu carrito')),
       });
     }

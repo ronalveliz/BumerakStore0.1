@@ -20,6 +20,16 @@
               <input type="text" class="form-control" formControlName="imageUrl" />
             </div>
             <div class="mb-3">
+              <label for="store-country" class="form-label">Código de país</label>
+              <input id="store-country" type="text" class="form-control" formControlName="countryCode"
+                maxlength="2" placeholder="ES" required />
+            </div>
+            <div class="mb-3">
+              <label for="store-currency" class="form-label">Código de moneda</label>
+              <input id="store-currency" type="text" class="form-control" formControlName="currencyCode"
+                maxlength="3" placeholder="EUR" required />
+            </div>
+            <div class="mb-3">
               <label for="store-whatsapp" class="form-label">WhatsApp (opcional)</label>
               <input id="store-whatsapp" type="tel" class="form-control" formControlName="whatsappNumber"
                 placeholder="+34612345678" aria-describedby="whatsapp-help" />
@@ -27,6 +37,11 @@
               @if (storeForm.controls.whatsappNumber.invalid && storeForm.controls.whatsappNumber.dirty) {
                 <p class="text-danger">Introduce un número válido, por ejemplo +34612345678.</p>
               }
+            </div>
+            <div class="mb-3">
+              <label for="request-store-email" class="form-label">Correo de la tienda (opcional)</label>
+              <input id="request-store-email" type="email" class="form-control" formControlName="contactEmail"
+                maxlength="254" />
             </div>
             <button [disabled]="storeForm.invalid" type="submit" class="btn btn-primary w-100">Enviar Solicitud</button>
           </form>

@@ -1,0 +1,104 @@
+<main class="container form-page py-4">
+  <a routerLink="/profile" class="btn btn-outline-secondary mb-3">Volver a mis tiendas</a>
+  <div class="card">
+    <header class="card-header">
+      <h1 class="h4 mb-0">Editar tienda y cobros</h1>
+      @if (storeName(); as name) { <p class="mb-0 mt-2">{{ name }}</p> }
+    </header>
+    <div class="card-body">
+      @if (loading()) { <p role="status">Cargando configuración…</p> }
+      @if (error()) { <p class="alert alert-danger" role="alert">{{ error() }}</p> }
+      @if (saved()) { <p class="alert alert-success" role="status">Cambios guardados.</p> }
+      @if (storeName()) {
+        <form [formGroup]="form" (ngSubmit)="save()" (input)="saved.set(false)">
+          <fieldset class="mb-4">
+            <legend class="h5">Datos del catálogo</legend>
+            <div class="mb-3">
+              <label for="store-name" class="form-label">Nombre de la tienda</label>
+              <input id="store-name" class="form-control" formControlName="name" required maxlength="255" />
+            </div>
+            <div class="mb-3">
+              <label for="store-description" class="form-label">Descripción</label>
+              <textarea id="store-description" class="form-control" formControlName="description" rows="3" maxlength="1000"></textarea>
+            </div>
+            <div class="mb-3">
+              <label for="store-image" class="form-label">URL de la imagen</label>
+              <input id="store-image" class="form-control" formControlName="imageUrl" maxlength="500" />
+            </div>
+            <div class="mb-3">
+              <label for="store-whatsapp" class="form-label">WhatsApp de contacto</label>
+              <input id="store-whatsapp" type="tel" class="form-control" formControlName="whatsappNumber"
+                maxlength="16" placeholder="+51912345678" aria-describedby="store-whatsapp-hint" />
+              <p id="store-whatsapp-hint" class="form-text">Usa el prefijo internacional y escribe el número sin espacios.</p>
+            </div>
+            <div class="mb-3">
+              <label for="store-contact-email" class="form-label">Correo de la tienda (opcional)</label>
+              <input id="store-contact-email" type="email" class="form-control" formControlName="contactEmail"
+                maxlength="254" aria-describedby="store-email-hint" />
+              <p id="store-email-hint" class="form-text">Las proformas saldrán de este correo cuando esté autorizado como remitente.</p>
+            </div>
+          </fieldset>
+
+          <fieldset class="mb-4">
+            <legend class="h5">Datos de cobro</legend>
+            <p>Estos datos son privados. Puedes guardar una cuenta bancaria, un número de Yape o ambos.</p>
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label for="bank-name" class="form-label">Banco</label>
+                <input id="bank-name" class="form-control" formControlName="bankName" maxlength="100" />
+              </div>
+              <div class="col-md-6">
+                <label for="account-holder" class="form-label">Titular de la cuenta</label>
+                <input id="account-holder" class="form-control" formControlName="accountHolder" maxlength="150" />
+              </div>
+              <div class="col-md-6">
+                <label for="account-number" class="form-label">Número de cuenta o CCI</label>
+                <input id="account-number" inputmode="numeric" class="form-control"
+                  formControlName="accountNumber" maxlength="24" aria-describedby="account-number-hint" />
+                <p id="account-number-hint" class="form-text">Entre 6 y 24 dígitos, sin espacios ni guiones.</p>
+              </div>
+              <div class="col-md-6">
+                <label for="yape-number" class="form-label">Celular asociado a Yape</label>
+                <input id="yape-number" type="tel" class="form-control"
+                  formControlName="yapeNumber" maxlength="12" placeholder="912345678" aria-describedby="yape-number-hint" />
+                <p id="yape-number-hint" class="form-text">Celular peruano de 9 dígitos. Puedes incluir +51.</p>
+              </div>
+            </div>
+            <p class="form-text">Para quitar la cuenta, borra los tres campos bancarios. Para quitar Yape, borra el celular.</p>
+            <p class="form-text">El cobro automático requiere conectar una pasarela de pago.</p>
+          </fieldset>
+
+          <button type="submit" class="btn btn-primary" [disabled]="saving() || form.invalid">
+            {{ saving() ? 'Guardando…' : 'Guardar cambios' }}
+          </button>
+        </form>
+        <form class="border-top pt-3 mt-4" (ngSubmit)="connectGmail()">
+          <h2 class="h5">Envío de proformas con Gmail</h2>
+          @if (savedContactEmail(); as email) {
+            <p>{{ email }} · {{ gmailConnected() ? 'Conectado' : 'Sin conexión' }}</p>
+            @if (form.controls.contactEmail.value !== email) {
+              <p>Guarda el nuevo correo antes de conectar Gmail.</p>
+            }
+            <div class="mb-3">
+              <label for="store-gmail-password" class="form-label">Contraseña de aplicación de Google</label>
+              <input id="store-gmail-password" type="password" class="form-control" maxlength="32"
+                autocomplete="new-password" [formControl]="gmailPassword" />
+            </div>
+            <button type="submit" class="btn btn-outline-primary me-2"
+              [disabled]="saving() || gmailBusy() || gmailPassword.invalid || form.controls.contactEmail.value !== email">
+              {{ gmailBusy() ? 'Procesando…' : 'Guardar y enviar prueba' }}
+            </button>
+            @if (gmailConnected()) {
+              <button type="button" class="btn btn-outline-secondary" (click)="disconnectGmail()"
+                [disabled]="saving() || gmailBusy()">Desconectar Gmail</button>
+            }
+          } @else {
+            <p>Guarda el correo de la tienda para conectar Gmail.</p>
+          }
+          @if (gmailMessage()) { <p class="mt-3" role="status">{{ gmailMessage() }}</p> }
+          @if (gmailError()) { <p class="text-danger mt-3" role="alert">{{ gmailError() }}</p> }
+        </form>
+      }
+    </div>
+  </div>
+</main>

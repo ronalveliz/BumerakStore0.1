@@ -23,6 +23,7 @@ import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+import java.util.Currency;
 
 @Service
 public class PdfService {
@@ -39,7 +40,8 @@ public class PdfService {
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Document document = new Document(PageSize.A4, 44, 44, 42, 62);
             PdfWriter writer = PdfWriter.getInstance(document, out);
-            String reference = order.getId() == null ? "Sin asignar" : String.format(Locale.ROOT, "PF-%06d", order.getId());
+            boolean cart = order.getId() == null;
+            String reference = cart ? "Carrito" : String.format(Locale.ROOT, "PF-%06d", order.getId());
             writer.setPageEvent(new Footer(reference));
             document.addTitle("Proforma " + reference + " | Bumerak");
             document.addAuthor("Bumerak");
@@ -69,10 +71,10 @@ public class PdfService {
             document.add(accent);
 
             PdfPTable metadata = table(3, 35, 40, 25);
-            metadata.addCell(info("PEDIDO", order.getId() == null ? "Sin asignar" : "#" + order.getId()));
+            metadata.addCell(info(cart ? "ORIGEN" : "PEDIDO", cart ? "Carrito" : "#" + order.getId()));
             metadata.addCell(info("FECHA DE EMISIÓN", order.getCreatedAt() == null ? "No disponible" : DATE.format(order.getCreatedAt())));
-            boolean soles = "PEN".equals(order.getCurrencyCode());
-            metadata.addCell(info("MONEDA", soles ? "PEN · Sol peruano" : "EUR · Euro"));
+            Currency orderCurrency = Currency.getInstance(order.getCurrencyCode());
+            metadata.addCell(info("MONEDA", orderCurrency.getCurrencyCode() + " · " + orderCurrency.getDisplayName(SPANISH)));
             metadata.setSpacingAfter(22);
             document.add(metadata);
 
@@ -87,14 +89,15 @@ public class PdfService {
             customer.addElement(text("CLIENTE", 8, true, BLUE));
             boolean guest = order.getGuestEmail() != null && !order.getGuestEmail().isBlank();
             String email = guest ? order.getGuestEmail() : order.getUser() == null ? "No disponible" : order.getUser().getEmail();
-            String name = guest ? "Compra como invitado" : order.getUser() == null ? "Cliente" : order.getUser().getNombre();
+            String name = guest ? (cart ? "Invitado" : "Compra como invitado")
+                    : order.getUser() == null ? "Cliente" : order.getUser().getNombre();
             customer.addElement(text(name, 13, true, NAVY));
             customer.addElement(text(email, 9, false, MUTED));
             parties.addCell(customer);
             parties.setSpacingAfter(25);
             document.add(parties);
 
-            Paragraph heading = text("Detalle del pedido", 15, true, NAVY);
+            Paragraph heading = text(cart ? "Detalle del carrito" : "Detalle del pedido", 15, true, NAVY);
             heading.setSpacingAfter(12);
             document.add(heading);
             PdfPTable products = table(4, 49, 12, 19, 20);
@@ -109,8 +112,8 @@ public class PdfService {
                 Color background = row++ % 2 == 0 ? Color.WHITE : LIGHT;
                 products.addCell(value(item.getProduct() == null ? "Producto no disponible" : item.getProduct().getName(), background, NAVY, false, Element.ALIGN_LEFT));
                 products.addCell(value(String.valueOf(item.getCantidad()), background, NAVY, false, Element.ALIGN_RIGHT));
-                products.addCell(value(money(item.getUnitPrice(), soles), background, MUTED, false, Element.ALIGN_RIGHT));
-                products.addCell(value(money(item.getSubtotal(), soles), background, NAVY, true, Element.ALIGN_RIGHT));
+                products.addCell(value(money(item.getUnitPrice(), orderCurrency), background, MUTED, false, Element.ALIGN_RIGHT));
+                products.addCell(value(money(item.getSubtotal(), orderCurrency), background, NAVY, true, Element.ALIGN_RIGHT));
             }
             products.setSpacingAfter(22);
             document.add(products);
@@ -120,17 +123,17 @@ public class PdfService {
             PdfPCell note = cell(Color.WHITE, 0);
             note.setPaddingRight(25);
             note.addElement(text("Gracias por elegir Bumerak.", 11, true, NAVY));
-            note.addElement(text("Conserva esta proforma como referencia de los productos e importes de tu pedido.", 9, false, MUTED));
+            note.addElement(text(cart ? "Consulta los precios y la disponibilidad al crear el pedido."
+                    : "Conserva esta proforma como referencia de los productos e importes de tu pedido.", 9, false, MUTED));
             summary.addCell(note);
             PdfPTable total = table(2, 43, 57);
             total.addCell(value("TOTAL", BLUE, Color.WHITE, true, Element.ALIGN_LEFT));
-            PdfPCell totalAmount = value(money(order.getTotal(), soles), BLUE, Color.WHITE, true, Element.ALIGN_RIGHT);
-            totalAmount.setPhrase(new Phrase(money(order.getTotal(), soles), font(16, true, Color.WHITE)));
+            PdfPCell totalAmount = value(money(order.getTotal(), orderCurrency), BLUE, Color.WHITE, true, Element.ALIGN_RIGHT);
+            totalAmount.setPhrase(new Phrase(money(order.getTotal(), orderCurrency), font(16, true, Color.WHITE)));
             total.addCell(totalAmount);
             PdfPCell totalContainer = cell(Color.WHITE, 0);
             totalContainer.addElement(total);
-            Paragraph currency = text(soles ? "Importes expresados en soles (PEN)" :
-                    "Importes expresados en euros (EUR)", 8, false, MUTED);
+            Paragraph currency = text("Moneda: " + orderCurrency.getCurrencyCode(), 8, false, MUTED);
             currency.setAlignment(Element.ALIGN_RIGHT);
             totalContainer.addElement(currency);
             summary.addCell(totalContainer);
@@ -140,7 +143,8 @@ public class PdfService {
             PdfPTable disclaimer = table(1, 1);
             PdfPCell disclaimerCell = cell(LIGHT, 14);
             disclaimerCell.addElement(text("DOCUMENTO PROFORMA", 8, true, BLUE));
-            disclaimerCell.addElement(text("Documento informativo del pedido. No sustituye a una factura ni acredita el pago.", 9, false, MUTED));
+            disclaimerCell.addElement(text(cart ? "Proforma del carrito sin pedido asociado. No acredita un pago."
+                    : "Documento informativo del pedido. No sustituye a una factura ni acredita el pago.", 9, false, MUTED));
             disclaimer.addCell(disclaimerCell);
             disclaimer.setKeepTogether(true);
             document.add(disclaimer);
@@ -151,9 +155,12 @@ public class PdfService {
         }
     }
 
-    private static String money(BigDecimal amount, boolean soles) {
-        Locale locale = soles ? Locale.forLanguageTag("es-PE") : SPANISH;
-        return amount == null ? "—" : NumberFormat.getCurrencyInstance(locale).format(amount);
+    private static String money(BigDecimal amount, Currency currency) {
+        NumberFormat format = NumberFormat.getCurrencyInstance(SPANISH);
+        format.setCurrency(currency);
+        format.setMinimumFractionDigits(currency.getDefaultFractionDigits());
+        format.setMaximumFractionDigits(currency.getDefaultFractionDigits());
+        return amount == null ? "—" : format.format(amount);
     }
 
     private static Font font(float size, boolean bold, Color color) {

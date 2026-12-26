@@ -1,4 +1,5 @@
-﻿import { TestBed } from '@angular/core/testing';
+import { apiBase } from '../../api-environment';
+import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
@@ -8,7 +9,7 @@ import { Auth } from '../../services/auth';
 describe('AdminComponent', () => {
   let component: AdminComponent;
   let http: HttpTestingController;
-  const base = 'http://localhost:8080/api';
+  const base = `${apiBase}`;
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [AdminComponent],

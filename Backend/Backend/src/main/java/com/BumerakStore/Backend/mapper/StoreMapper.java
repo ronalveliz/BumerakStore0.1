@@ -23,6 +23,8 @@ public class StoreMapper {
                 store.getImageUrl(),
                 store.getOwner() != null ? store.getOwner().getId() : null,
                 store.getStatus() != null ? store.getStatus().name() : null,
+                store.getCountryCode(),
+                store.getCurrencyCode(),
                 store.getWhatsappNumber()
         );
     }

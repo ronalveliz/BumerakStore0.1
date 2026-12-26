@@ -63,6 +63,7 @@
 }
 .hero-image img {
   width: min(100%, 280px);
+  height: auto;
   filter: drop-shadow(0 20px 22px #2d4e7520);
   transform: rotate(-5deg);
 }
@@ -148,14 +149,14 @@
   box-shadow: var(--shadow);
 }
 .product-image {
+  position: relative;
   height: 160px;
   display: grid;
   place-items: center;
   margin-bottom: 15px;
 }
 .product-image img {
-  max-height: 160px;
-  object-fit: contain;
+  object-fit: scale-down;
 }
 .placeholder-icon {
   font-size: 55px;
@@ -349,9 +350,6 @@
   }
   .product-image {
     height: 110px;
-  }
-  .product-image img {
-    max-height: 110px;
   }
   .price {
     font-size: 17px;

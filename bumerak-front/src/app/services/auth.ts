@@ -1,3 +1,4 @@
+import { apiBase } from '../api-environment';
 import { Service, signal, inject } from '@angular/core'; // <-- Añadimos inject
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
@@ -5,7 +6,7 @@ import { tap } from 'rxjs';
 
 @Service()
 export class Auth {
-  private apiUrl = 'http://localhost:8080/api/auth';
+  private apiUrl = `${apiBase}/auth`;
   
   // Usamos inject() en lugar del constructor
   private http = inject(HttpClient);

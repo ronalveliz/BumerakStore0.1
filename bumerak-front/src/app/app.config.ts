@@ -4,7 +4,7 @@ import { registerLocaleData } from '@angular/common';
 import localeEs from '@angular/common/locales/es';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { routes } from './app.routes';
-import { CatalogCurrency } from './services/catalog-currency';
+import { CheckoutConfig } from './services/checkout-config';
 import { authInterceptor } from './interceptors/auth-interceptor'; // Ojo al nombre del archivo
 
 registerLocaleData(localeEs);
@@ -18,6 +18,6 @@ export const appConfig: ApplicationConfig = {
       withInMemoryScrolling({ anchorScrolling: 'enabled', scrollPositionRestoration: 'enabled' }),
     ),
     provideHttpClient(withInterceptors([authInterceptor])),
-    provideAppInitializer(() => inject(CatalogCurrency).load()),
+    provideAppInitializer(() => inject(CheckoutConfig).load()),
   ],
 };

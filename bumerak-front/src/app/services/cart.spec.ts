@@ -1,4 +1,5 @@
-﻿import { TestBed } from '@angular/core/testing';
+import { apiBase } from '../api-environment';
+import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { CartService } from './cart';
@@ -31,7 +32,7 @@ describe('Shared cart counter', () => {
   it('uses the server quantities for the authenticated cart', () => {
     cart.getCart().subscribe();
     http
-      .expectOne('http://localhost:8080/api/cart')
+      .expectOne(`${apiBase}/cart`)
       .flush({ items: [{ cantidad: 2 }, { cantidad: 3 }] });
     expect(cart.count()).toBe(5);
   });

@@ -1,3 +1,4 @@
+import { apiBase } from '../api-environment';
 import { Service, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -11,7 +12,7 @@ export interface UserProfile {
 
 @Service()
 export class UserService {
-  private apiUrl = 'http://localhost:8080/api/users';
+  private apiUrl = `${apiBase}/users`;
   private http = inject(HttpClient);
 
   getMyProfile(): Observable<UserProfile> {

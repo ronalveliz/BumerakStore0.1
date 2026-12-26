@@ -1,7 +1,35 @@
+import { apiBase } from '../api-environment';
 import { Service, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { signal } from '@angular/core';
+import { OrderResponse } from './order';
+
+interface CartItem {
+  productId: number;
+  productName: string;
+  imageUrl: string | null;
+  precio: number;
+  cantidad: number;
+}
+
+interface CartItemResponse extends CartItem {
+  id: number;
+  subtotal: number;
+}
+
+export interface CartResponse {
+  id: number;
+  storeId: number | null;
+  currencyCode: string | null;
+  items: CartItemResponse[];
+  total: number;
+}
+
+export interface GuestCartItem extends CartItem {
+  storeId: number;
+  currencyCode?: string;
+}
 
 @Service()
 export class CartService {
@@ -9,30 +37,39 @@ export class CartService {
   syncGuestCount() {
     this.count.set(this.getGuestCart().reduce((sum, item) => sum + item.cantidad, 0));
   }
-  private updateCount(cart: any) {
-    this.count.set((cart?.items || []).reduce((sum: number, item: any) => sum + item.cantidad, 0));
+  private updateCount(cart: CartResponse) {
+    this.count.set(cart.items.reduce((sum, item) => sum + item.cantidad, 0));
   }
 
-  private apiUrl = 'http://localhost:8080/api/cart';
+  private apiUrl = `${apiBase}/cart`;
   private http = inject(HttpClient);
 
   // --- MÉTODOS PARA USUARIOS LOGUEADOS (API) ---
-  getCart(): Observable<any> {
-    return this.http.get<any>(this.apiUrl).pipe(tap((cart) => this.updateCount(cart)));
+  getCart(): Observable<CartResponse> {
+    return this.http.get<CartResponse>(this.apiUrl).pipe(tap((cart) => this.updateCount(cart)));
   }
 
-  addItem(productId: number, cantidad: number): Observable<any> {
+  addItem(productId: number, cantidad: number): Observable<CartResponse> {
     return this.http
-      .post<any>(`${this.apiUrl}/items`, { productId, cantidad })
+      .post<CartResponse>(`${this.apiUrl}/items`, { productId, cantidad })
       .pipe(tap((cart) => this.updateCount(cart)));
   }
 
-  checkout(): Observable<any> {
-    return this.http.post('http://localhost:8080/api/orders', {});
+  checkout(destinationCountryCode: string): Observable<OrderResponse> {
+    return this.http.post<OrderResponse>(`${apiBase}/orders`, { destinationCountryCode });
+  }
+
+  sendProforma(): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/proforma`, null);
+  }
+
+  sendGuestProforma(email: string, cart: GuestCartItem[]): Observable<void> {
+    const items = cart.map(({ productId, cantidad }) => ({ productId, cantidad }));
+    return this.http.post<void>(`${this.apiUrl}/guest/proforma`, { email, items });
   }
 
   // --- MÉTODOS PARA INVITADOS (LOCALSTORAGE) ---
-  getGuestCart(): any[] {
+  getGuestCart(): GuestCartItem[] {
     const cart = localStorage.getItem('guestCart');
     return cart ? JSON.parse(cart) : [];
   }
@@ -43,11 +80,13 @@ export class CartService {
 
     if (existingItem) {
       existingItem.cantidad += 1;
+      existingItem.currencyCode = product.currencyCode;
     } else {
       cart.push({
         productId: product.id,
         productName: product.name,
         precio: product.precio,
+        currencyCode: product.currencyCode,
         imageUrl: product.imageUrl,
         // ¡ESTA ES LA LÍNEA CRÍTICA! Debe guardar el storeId
         storeId: product.storeId,
@@ -70,9 +109,9 @@ export class CartService {
     this.syncGuestCount();
   }
 
-  updateItemQuantity(productId: number, cantidad: number): Observable<any> {
+  updateItemQuantity(productId: number, cantidad: number): Observable<CartResponse> {
     return this.http
-      .put<any>(`${this.apiUrl}/items/${productId}?cantidad=${cantidad}`, {})
+      .put<CartResponse>(`${this.apiUrl}/items/${productId}?cantidad=${cantidad}`, {})
       .pipe(tap((cart) => this.updateCount(cart)));
   }
 }

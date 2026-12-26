@@ -20,7 +20,7 @@
 
         <div class="row mb-3">
           <div class="col-md-6">
-<label class="form-label">Precio ({{ catalogCurrency.code() }})</label>
+<label class="form-label">Precio{{ currencyCode ? " (" + currencyCode + ")" : "" }}</label>
             <input type="number" class="form-control" formControlName="precio" step="0.01" />
           </div>
           <div class="col-md-6">
@@ -34,9 +34,9 @@
           <label class="form-label">Tienda a la que pertenece</label>
           <select class="form-select" formControlName="storeId">
             @for (store of stores; track store.id) {
-              <option [value]="store.id">{{ store.name }} (ID: {{ store.id }})</option>
+              <option [ngValue]="store.id">{{ store.name }} (ID: {{ store.id }})</option>
             } @empty {
-              <option value="">No tienes tiendas aprobadas</option>
+              <option [ngValue]="null">No tienes tiendas aprobadas</option>
             }
           </select>
         </div>

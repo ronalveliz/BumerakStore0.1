@@ -1,5 +1,4 @@
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
-import { CatalogCurrency } from '../../services/catalog-currency';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ElementRef, ViewChild } from '@angular/core';
@@ -18,6 +17,7 @@ interface AdminProduct {
   id: number;
   name: string;
   precio: number;
+  currencyCode: string;
   stock: number;
   storeId: number;
   disponible: boolean;
@@ -30,7 +30,6 @@ interface AdminProduct {
   styleUrl: './admin.css',
 })
 export class AdminComponent implements OnInit {
-  readonly catalogCurrency = inject(CatalogCurrency);
   @ViewChild('confirmation') set confirmation(ref: ElementRef<HTMLDialogElement> | undefined) {
     if (ref && !ref.nativeElement.open) ref.nativeElement.showModal();
   }

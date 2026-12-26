@@ -16,7 +16,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Currency;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -25,6 +28,7 @@ public class StoreService {
     private final StoreRepository storeRepository;
     private final StoreAccessService accessService;
     private final StoreMapper storeMapper;
+    private final StoreGmailService gmail;
 
     /**
      * Un usuario solicita abrir una nueva tienda.
@@ -33,12 +37,27 @@ public class StoreService {
     @Transactional
     public StoreResponse requestStore(StoreRequest request) {
         User currentUser = accessService.getCurrentUser();
+        if (!Locale.getISOCountries(Locale.IsoCountryCode.PART1_ALPHA2).contains(request.countryCode())) {
+            throw new BusinessException("Introduce un código de país ISO 3166-1 válido.");
+        }
+        try {
+            Currency.getInstance(request.currencyCode());
+        } catch (IllegalArgumentException ex) {
+            throw new BusinessException("Introduce un código de moneda ISO 4217 válido.");
+        }
+        Currency localCurrency = Currency.getInstance(Locale.of("", request.countryCode()));
+        if (localCurrency == null || !localCurrency.getCurrencyCode().equals(request.currencyCode())) {
+            throw new BusinessException("La moneda debe corresponder al país de la tienda.");
+        }
 
         Store store = Store.builder()
                 .name(request.name())
                 .description(request.description())
                 .imageUrl(request.imageUrl())
+                .countryCode(request.countryCode())
+                .currencyCode(request.currencyCode())
                 .whatsappNumber(normalizeWhatsapp(request.whatsappNumber()))
+                .contactEmail(optionalValue(request.contactEmail()))
                 .owner(currentUser)
                 .status(StoreStatus.PENDING_APPROVAL)
                 .build();
@@ -139,7 +158,7 @@ public class StoreService {
     }
 
     private StoreSettingsResponse settings(Store store) {
-        return new StoreSettingsResponse(storeMapper.toResponse(store), store.getPayoutBankName(),
+        return new StoreSettingsResponse(storeMapper.toResponse(store), store.getContactEmail(), store.getPayoutBankName(),
                 store.getPayoutAccountHolder(), store.getPayoutAccountNumber(), store.getPayoutYapeNumber());
     }
 
@@ -152,6 +171,14 @@ public class StoreService {
         store.setDescription(request.description());
         store.setImageUrl(request.imageUrl());
         store.setWhatsappNumber(normalizeWhatsapp(request.whatsappNumber()));
+        if (request.contactEmail() != null) {
+            String email = optionalValue(request.contactEmail());
+            if (!Objects.equals(store.getContactEmail(), email)) {
+                store.setContactEmail(email);
+                storeRepository.flush();
+                gmail.clear(store.getId());
+            }
+        }
     }
 
 
