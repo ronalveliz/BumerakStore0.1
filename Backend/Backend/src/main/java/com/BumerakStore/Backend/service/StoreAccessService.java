@@ -9,6 +9,8 @@ import com.BumerakStore.Backend.repository.StoreEmployeeRepository;
 import com.BumerakStore.Backend.repository.StoreRepository;
 import com.BumerakStore.Backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
@@ -22,7 +24,14 @@ public class StoreAccessService {
 
     /** Obtiene el usuario logueado desde el Token JWT. */
     public User getCurrentUser() {
-        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
+            throw new ForbiddenException("Usuario no autenticado");
+        }
+        String email = auth.getName();
+        if (email == null || email.isBlank()) {
+            throw new ForbiddenException("Usuario no autenticado");
+        }
         return userRepository.findByEmail(email)
                 .orElseThrow(() -> new ForbiddenException("Usuario no autenticado"));
     }
