@@ -1,0 +1,57 @@
+# syntax=docker/dockerfile:1
+FROM node:24-bookworm-slim AS ui
+WORKDIR /ui
+COPY bumerak-front/package*.json ./
+RUN npm ci --no-audit --no-fund
+COPY bumerak-front/angular.json bumerak-front/tsconfig*.json ./
+COPY bumerak-front/public/ public/
+COPY bumerak-front/src/ src/
+RUN npm run build -- --configuration production && test -f dist/bumerak-front/browser/index.html
+
+FROM maven:3.9-eclipse-temurin-21 AS api
+WORKDIR /api
+COPY Backend/Backend/pom.xml ./
+COPY Backend/Backend/src/ src/
+RUN mvn -B -ntp -Dtest=StoreAccessServiceTest package && cp target/*.jar /service.jar
+
+FROM caddy:2-alpine AS proxy
+FROM eclipse-temurin:21-jre-jammy
+WORKDIR /app
+COPY --from=api /service.jar ./service.jar
+COPY --from=ui /ui/dist/bumerak-front/browser/ /app/public/
+COPY --from=proxy /usr/bin/caddy /usr/local/bin/caddy
+COPY <<'EOF' /app/Caddyfile
+{
+    admin off
+    auto_https off
+}
+:{$PORT:10000} {
+    header X-Robots-Tag "noindex, nofollow"
+    @api path /api /api/* /files /files/*
+    handle @api {
+        reverse_proxy 127.0.0.1:8080
+    }
+    handle {
+        root * /app/public
+        try_files {path} /index.html
+        file_server
+    }
+}
+EOF
+RUN caddy validate --config /app/Caddyfile --adapter caddyfile
+COPY <<'EOF' /app/start.sh
+#!/bin/bash
+set -eu
+java -Xmx220m -XX:+UseSerialGC -jar /app/service.jar &
+api=$!
+caddy run --config /app/Caddyfile --adapter caddyfile &
+web=$!
+trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
+trap 'exit 143' TERM INT
+wait -n
+exit 1
+EOF
+ENV HOME=/tmp SERVER_ADDRESS=127.0.0.1 SERVER_PORT=8080 SPRING_PROFILES_ACTIVE=prod UPLOAD_DIR=/tmp/uploads DLOCAL_MODE=disabled DLOCAL_LIVE_ENABLED=false ADMIN_BOOTSTRAP_ENABLED=false SMTP_HOST=localhost SMTP_USERNAME=demo SMTP_PASSWORD=disabled SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE=3
+USER 10001:10001
+EXPOSE 10000
+CMD ["bash", "/app/start.sh"]
