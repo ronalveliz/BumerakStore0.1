@@ -15,7 +15,7 @@ import java.net.MalformedURLException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.UUID;
 
 @Service
@@ -29,15 +29,16 @@ public class FileService {
     }
 
     public String store(MultipartFile file) {
-        String newFileName = generateUniqueName(file);
+        CatalogImage image;
+        try (InputStream input = file.getInputStream()) {
+            image = CatalogImage.read(input);
+        } catch (IOException e) {
+            throw new FileException("Usa una imagen JPG o PNG válida de hasta 5 MB y 12,5 megapíxeles.");
+        }
+        String newFileName = UUID.randomUUID() + "." + image.extension();
         try {
-            if (!Files.exists(rootLocation)) {
-                Files.createDirectories(rootLocation);
-            }
-            Path filePath = resolveFile(newFileName);
-            try (InputStream inputStream = file.getInputStream()) {
-                Files.copy(inputStream, filePath, StandardCopyOption.REPLACE_EXISTING);
-            }
+            Files.createDirectories(rootLocation);
+            Files.write(resolveFile(newFileName), image.bytes(), StandardOpenOption.CREATE_NEW);
             return newFileName;
         } catch (IOException e) {
             log.error("Error al leer/guardar archivo", e);
@@ -68,16 +69,5 @@ public class FileService {
             throw new FileException("Nombre de archivo no válido");
         }
         return file;
-    }
-
-    private String generateUniqueName(MultipartFile file) {
-        String originalFileName = file.getOriginalFilename();
-        if (!StringUtils.hasLength(originalFileName) || file.isEmpty()) {
-            throw new FileException("Error al leer archivo");
-        }
-        String fileName = StringUtils.cleanPath(originalFileName);
-        String extension = StringUtils.getFilenameExtension(fileName);
-        String fileNameWithoutExt = fileName.replace("." + extension, "");
-        return fileNameWithoutExt + "-" + UUID.randomUUID() + "." + extension;
     }
 }
