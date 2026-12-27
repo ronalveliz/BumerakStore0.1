@@ -85,7 +85,10 @@ class GuestCheckoutTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.currencyCode").value("PEN"));
         String orderBody = mvc.perform(post("/api/orders").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"destinationCountryCode\":\"PE\"}"))
+                .content("""
+                        {"destinationCountryCode":"PE","address":"Calle de prueba 123",
+                         "phone":"+51912345678","requestKey":"%s"}
+                        """.formatted(UUID.randomUUID())))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.currencyCode").value("PEN"))
                 .andExpect(jsonPath("$.destinationCountryCode").value("PE"))
