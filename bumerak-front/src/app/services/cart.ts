@@ -55,8 +55,8 @@ export class CartService {
       .pipe(tap((cart) => this.updateCount(cart)));
   }
 
-  checkout(destinationCountryCode: string): Observable<OrderResponse> {
-    return this.http.post<OrderResponse>(`${apiBase}/orders`, { destinationCountryCode });
+  checkout(destinationCountryCode: string, address: string, phone: string, requestKey: string): Observable<OrderResponse> {
+    return this.http.post<OrderResponse>(`${apiBase}/orders`, { destinationCountryCode, address, phone, requestKey });
   }
 
   sendProforma(): Observable<void> {

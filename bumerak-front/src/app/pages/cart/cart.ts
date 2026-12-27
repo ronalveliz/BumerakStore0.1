@@ -24,6 +24,10 @@ export class CartComponent implements OnInit {
   cart: any = { items: [], total: 0 };
   isGuest: boolean = false;
   destinationCountryCode = '';
+  address = '';
+  phone = '';
+  submitting = signal(false);
+  private checkoutKey = '';
   readonly sendingProforma = signal(false);
   readonly proformaMessage = signal('');
   readonly proformaFailed = signal(false);
@@ -100,9 +104,15 @@ export class CartComponent implements OnInit {
         alert('Introduce el código de dos letras del país de entrega.');
         return;
       }
-      this.cartService.checkout(destination).subscribe({
+      if (this.submitting()) return;
+      if (!this.address.trim() || !/^[+]?[0-9][0-9 ()-]{5,23}[0-9]$/.test(this.phone.trim())) {
+        alert('Indica la dirección de entrega y un teléfono válido.'); return;
+      }
+      this.checkoutKey ||= crypto.randomUUID();
+      this.submitting.set(true);
+      this.cartService.checkout(destination, this.address.trim(), this.phone.trim(), this.checkoutKey).subscribe({
         next: () => this.router.navigate(['/my-orders']),
-        error: (err: any) => alert('Error: ' + (err.error?.message || 'Revisa tu carrito')),
+        error: (err: any) => { this.submitting.set(false); alert(err.error?.message || 'Comprueba Mis pedidos antes de volver a intentarlo.'); },
       });
     }
   }

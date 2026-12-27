@@ -1,3 +1,4 @@
+import { OrderPanel } from '../../order-panel';
 import { AsyncPipe, DatePipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -7,16 +8,17 @@ import { StorePricePipe } from '../../store-price.pipe';
 
 @Component({
   selector: 'app-store-sales',
-  imports: [AsyncPipe, DatePipe, RouterLink, StorePricePipe],
+  imports: [OrderPanel, AsyncPipe, DatePipe, RouterLink, StorePricePipe],
   templateUrl: './store-sales.html',
 })
 export class StoreSalesComponent {
+  expanded: number | null = null;
   private readonly stores = inject(StoreService);
   private readonly route = inject(ActivatedRoute);
 
   readonly statusLabels: Record<string, string> = {
     PENDING: 'Pendiente de pago',
-    PAID: 'Pagado',
+    PAID: 'Pagado', PREPARING: 'En preparación',
     SHIPPED: 'Enviado',
     COMPLETED: 'Entregado',
     CANCELLED: 'Cancelado',

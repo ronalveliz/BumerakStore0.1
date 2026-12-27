@@ -110,8 +110,12 @@
           <label for="cart-country">Código del país de entrega</label>
           <input id="cart-country" class="form-control mb-3" type="text" maxlength="2"
             placeholder="PE" [(ngModel)]="destinationCountryCode" />
+          <label for="destination">Dirección de entrega, distrito y ciudad</label>
+          <textarea id="destination" class="form-control mb-3" rows="2" maxlength="300" autocomplete="street-address" [(ngModel)]="address"></textarea>
+          <label for="contact-phone">Teléfono de contacto</label>
+          <input id="contact-phone" class="form-control mb-3" type="tel" autocomplete="tel" maxlength="25" [(ngModel)]="phone" />
         }
-        <button class="btn-checkout" [disabled]="!cart.currencyCode" (click)="checkout()">
+        <button class="btn-checkout" [disabled]="!cart.currencyCode || submitting()" (click)="checkout()">
           {{ isGuest ? 'Finalizar compra' : 'Crear pedido' }}
         </button>
         @if (isGuest) {

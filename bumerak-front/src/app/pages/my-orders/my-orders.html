@@ -17,7 +17,7 @@
           <h1>Mis pedidos</h1>
           <p>Consulta tus compras y los detalles de cada pedido.</p>
         </div>
-        <span class="order-count">{{ orders.length }} pedidos</span>
+        <span class="order-count">{{ orders.length }} {{ orders.length === 1 ? 'pedido' : 'pedidos' }}</span>
       </div>
       @if (loading) {
         <div class="orders-state" role="status">
@@ -71,6 +71,7 @@
                     <td colspan="5">
                       <div class="order-detail">
                         <h2>Productos del pedido #{{ order.id }}</h2>
+                        <app-order-panel [id]="order.id" (changed)="order.status = $event" />
                         @if (order.status === 'PENDING') {
                           <p>El pago en línea para pedidos con cuenta aún no está disponible.</p>
                         }

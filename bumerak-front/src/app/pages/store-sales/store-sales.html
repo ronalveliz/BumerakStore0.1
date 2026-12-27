@@ -22,6 +22,7 @@
                   <th scope="col">Fecha</th>
                   <th scope="col">Estado</th>
                   <th scope="col" class="text-end">Importe del pedido</th>
+                  <th scope="col">Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -31,7 +32,13 @@
                     <td>{{ sale.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
                     <td>{{ statusLabels[sale.status] || sale.status }}</td>
                     <td class="text-end">{{ sale.total | storePrice:sale.currencyCode }}</td>
+                    <td><button class="btn btn-outline-primary btn-sm" [attr.aria-expanded]="expanded === sale.id"
+                      (click)="expanded = expanded === sale.id ? null : sale.id">{{expanded === sale.id ? 'Ocultar' : 'Ver detalles'}}</button></td>
                   </tr>
+                  @if (expanded === sale.id) {
+                    <tr><td colspan="5"><app-order-panel [id]="sale.id" [storeId]="state.store.id"
+                      (changed)="sale.status = $event" /></td></tr>
+                  }
                 }
               </tbody>
             </table>

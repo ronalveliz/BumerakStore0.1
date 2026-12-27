@@ -1,3 +1,4 @@
+import { OrderPanel } from '../../order-panel';
 import { apiBase } from '../../api-environment';
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
@@ -9,7 +10,7 @@ import { StorePricePipe } from '../../store-price.pipe';
 @Component({
   selector: 'app-my-orders',
   standalone: true,
-  imports: [CommonModule, RouterLink, StorePricePipe],
+  imports: [OrderPanel, CommonModule, RouterLink, StorePricePipe],
   templateUrl: './my-orders.html',
   styleUrl: './my-orders.css',
 })
@@ -26,9 +27,9 @@ export class MyOrdersComponent implements OnInit {
       (
         {
           PENDING: 'Pendiente de pago',
-          PAID: 'Pagado',
+          PAID: 'Pagado', PREPARING: 'En preparación',
           SHIPPED: 'Enviado',
-          DELIVERED: 'Entregado',
+          COMPLETED: 'Entregado',
           CANCELLED: 'Cancelado',
         } as Record<string, string>
       )[status] || status
