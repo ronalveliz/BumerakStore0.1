@@ -84,6 +84,9 @@ class GuestCheckoutTest {
                 .content("{\"productId\":" + product + ",\"cantidad\":1}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.currencyCode").value("PEN"));
+        // MockMvc shares the test transaction. Reload the cart as a new HTTP request would.
+        entityManager.flush();
+        entityManager.clear();
         String orderBody = mvc.perform(post("/api/orders").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"destinationCountryCode":"PE","address":"Calle de prueba 123",
@@ -94,6 +97,11 @@ class GuestCheckoutTest {
                 .andExpect(jsonPath("$.destinationCountryCode").value("PE"))
                 .andReturn().getResponse().getContentAsString();
         long order = json.readTree(orderBody).path("id").asLong();
+        // OrderManagement already flushes the order and cart before inserting delivery data.
+        entityManager.clear();
+        mvc.perform(get("/api/cart").header("Authorization", auth))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isEmpty());
         mvc.perform(put("/api/orders/{id}/pay", order).header("Authorization", auth))
                 .andExpect(status().isForbidden());
         mvc.perform(put("/api/orders/{id}/pay", order).header("Authorization", adminAuth))
