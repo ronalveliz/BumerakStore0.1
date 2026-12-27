@@ -34,8 +34,32 @@ public class OrderManagement {
     public record Change(@NotNull OrderStatus status, @Size(max=100) String reference) {}
     public record Event(String status, LocalDateTime at) {}
     public record Delivery(String address, String phone) {}
+    public record Bank(String name, String holder, String number) {}
+    public record PaymentOptions(Bank bank, String yape) {}
+
+    static PaymentOptions paymentOptions(Order order, Long sellerView) {
+        // Called only after authorized() verifies the buyer of this order.
+        if (sellerView != null || order.getUser() == null || order.getStatus() != OrderStatus.PENDING)
+            return null;
+        Store shop = order.getStore();
+        if (shop.getStatus() != com.BumerakStore.Backend.domain.enums.StoreStatus.ACTIVE) return null;
+        Bank bank = null;
+        if (shop.isShowBankToBuyer() && hasText(shop.getPayoutBankName())
+                && hasText(shop.getPayoutAccountHolder()) && hasText(shop.getPayoutAccountNumber())) {
+            bank = new Bank(shop.getPayoutBankName(), shop.getPayoutAccountHolder(), shop.getPayoutAccountNumber());
+        }
+        String yape = shop.isShowYapeToBuyer() && "PE".equals(shop.getCountryCode())
+                && "PEN".equals(order.getCurrencyCode()) && hasText(shop.getPayoutYapeNumber())
+                ? shop.getPayoutYapeNumber() : null;
+        return bank == null && yape == null ? null : new PaymentOptions(bank, yape);
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.isBlank();
+    }
+
     public record Details(OrderResponse order, String contact, Delivery delivery,
-                          List<Event> events, List<OrderStatus> options) {}
+                          List<Event> events, List<OrderStatus> options, PaymentOptions payment) {}
 
     @Transactional(isolation=Isolation.READ_COMMITTED)
     public OrderResponse checkout(Checkout form) {
@@ -77,7 +101,7 @@ public class OrderManagement {
         events.add(0,new Event("CREATED",o.getCreatedAt()));
         return new Details(mapper.toResponse(o),o.getUser()==null?o.getGuestEmail():o.getUser().getEmail(),
                 delivery.isEmpty()?null:delivery.get(0),events,
-                OrderFlow.options(o.getStatus(),store!=null,o.getUser()==null));
+                OrderFlow.options(o.getStatus(),store!=null,o.getUser()==null), paymentOptions(o,store));
     }
 
     @Transactional(readOnly=true)

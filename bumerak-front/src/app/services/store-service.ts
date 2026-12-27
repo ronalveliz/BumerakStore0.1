@@ -23,6 +23,8 @@ export interface StoreSettings {
   accountHolder: string | null;
   accountNumber: string | null;
   yapeNumber: string | null;
+  showBankToBuyer?: boolean;
+  showYapeToBuyer?: boolean;
 }
 
 export type StoreSale = Pick<OrderResponse, 'id' | 'status' | 'total' | 'currencyCode' | 'createdAt'>;

@@ -146,6 +146,8 @@ public class StoreService {
         store.setPayoutAccountHolder(holder);
         store.setPayoutAccountNumber(account);
         store.setPayoutYapeNumber(yape == null ? null : yape.replaceFirst("^\\+51", ""));
+        store.setShowBankToBuyer(request.showBankToBuyer() && bank != null);
+        store.setShowYapeToBuyer(request.showYapeToBuyer() && yape != null);
         return settings(store);
     }
 
@@ -159,7 +161,8 @@ public class StoreService {
 
     private StoreSettingsResponse settings(Store store) {
         return new StoreSettingsResponse(storeMapper.toResponse(store), store.getContactEmail(), store.getPayoutBankName(),
-                store.getPayoutAccountHolder(), store.getPayoutAccountNumber(), store.getPayoutYapeNumber());
+                store.getPayoutAccountHolder(), store.getPayoutAccountNumber(), store.getPayoutYapeNumber(),
+                store.isShowBankToBuyer(), store.isShowYapeToBuyer());
     }
 
     private String optionalValue(String value) {

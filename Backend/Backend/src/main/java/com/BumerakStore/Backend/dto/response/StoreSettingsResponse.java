@@ -6,5 +6,12 @@ public record StoreSettingsResponse(
         String bankName,
         String accountHolder,
         String accountNumber,
-        String yapeNumber
-) {}
+        String yapeNumber,
+        boolean showBankToBuyer,
+        boolean showYapeToBuyer
+) {
+    public StoreSettingsResponse(StoreResponse store, String contactEmail, String bankName, String accountHolder,
+                                 String accountNumber, String yapeNumber) {
+        this(store, contactEmail, bankName, accountHolder, accountNumber, yapeNumber, false, false);
+    }
+}

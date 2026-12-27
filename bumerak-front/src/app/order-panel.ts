@@ -11,6 +11,10 @@ interface Details {
   contact: string;
   delivery: {address:string; phone:string} | null;
   options: string[];
+  payment?: {
+    bank: {name: string; holder: string; number: string} | null;
+    yape: string | null;
+  } | null;
   events: {status:string; at:string}[];
 }
 @Component({
@@ -29,6 +33,11 @@ interface Details {
     small {display:block;color:#526881}
     .choices {display:flex;flex-wrap:wrap;align-items:center;gap:.75rem}
     input {max-width:22rem}
+    .payment {background:white;border:1px solid #c9dfee;border-radius:12px;padding:1rem;margin-bottom:1rem}
+    .payment details {border-top:1px solid #dee8f1;padding:.8rem 0;overflow-wrap:anywhere}
+    .payment summary {font-weight:600;color:#0058a8;cursor:pointer}
+    .payment p {margin:.5rem 0}
+    .payment bdi {font-variant-numeric:tabular-nums;font-weight:700}
     .confirm {padding:.9rem;background:white;border-left:4px solid #1672c2}
   `],
   template: `
@@ -59,6 +68,31 @@ interface Details {
             }
           </ol></section>
         </div>
+        @if (!storeId && d.order.status === 'PENDING') {
+          <section class="payment">
+            <h3>Formas de pago · {{d.order.total | storePrice:d.order.currencyCode}}</h3>
+            @if (d.payment; as methods) {
+              <p>Elige una opción y paga desde tu aplicación. Verifica los datos del destinatario antes de enviar el dinero.</p>
+              @if (methods.yape; as yape) {
+                <details>
+                  <summary>Yape</summary>
+                  <p>Celular de la tienda: <bdi>{{yape}}</bdi></p>
+                </details>
+              }
+              @if (methods.bank; as bank) {
+                <details>
+                  <summary>Transferencia bancaria</summary>
+                  <p>Banco: <bdi>{{bank.name}}</bdi></p>
+                  <p>Titular: <bdi>{{bank.holder}}</bdi></p>
+                  <p>Número de cuenta: <bdi>{{bank.number}}</bdi></p>
+                </details>
+              }
+              <small>Indica «Pedido #{{id}}» como referencia si tu aplicación lo permite. Si ya pagaste, conserva el comprobante y espera la confirmación de la tienda. No repitas el pago.</small>
+            } @else {
+              <p>Esta tienda aún no ha habilitado formas de pago para este pedido. Contacta con la tienda antes de pagar.</p>
+            }
+          </section>
+        }
         @if (choice; as next) {
           <section class="confirm">
             <h3>{{actions[next]}}</h3>

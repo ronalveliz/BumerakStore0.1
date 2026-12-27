@@ -60,6 +60,12 @@ public class Store {
     @Column(length = 9)
     private String payoutYapeNumber;
 
+    @Column(name = "show_bank_to_buyer", nullable = false)
+    private boolean showBankToBuyer;
+
+    @Column(name = "show_yape_to_buyer", nullable = false)
+    private boolean showYapeToBuyer;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "owner_id", nullable = false)
     private User owner;

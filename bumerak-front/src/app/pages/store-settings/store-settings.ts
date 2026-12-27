@@ -36,6 +36,8 @@ export class StoreSettingsComponent implements OnInit {
     bankName: ['', Validators.maxLength(100)],
     accountHolder: ['', Validators.maxLength(150)],
     accountNumber: ['', Validators.pattern(/^[0-9]{6,24}$/)],
+    showBankToBuyer: false,
+    showYapeToBuyer: false,
     yapeNumber: ['', Validators.pattern(/^(?:\+51)?9[0-9]{8}$/)],
   });
 
@@ -54,7 +56,7 @@ export class StoreSettingsComponent implements OnInit {
     if (this.saving() || this.gmailBusy() || this.form.invalid || !this.storeName()) return;
     this.saved.set(false);
     this.error.set('');
-    const { name, description, imageUrl, whatsappNumber, contactEmail, bankName, accountHolder, accountNumber, yapeNumber } =
+    const { name, description, imageUrl, whatsappNumber, contactEmail, bankName, accountHolder, accountNumber, yapeNumber, showBankToBuyer, showYapeToBuyer } =
       this.form.getRawValue();
     const bank = [bankName.trim(), accountHolder.trim(), accountNumber];
     if (bank.some(Boolean) && !bank.every(Boolean)) {
@@ -70,6 +72,7 @@ export class StoreSettingsComponent implements OnInit {
         accountHolder: bank[1],
         accountNumber,
         yapeNumber,
+        showBankToBuyer, showYapeToBuyer,
       }));
       this.load(response);
       await this.refreshGmail();
@@ -94,6 +97,8 @@ export class StoreSettingsComponent implements OnInit {
       bankName: settings.bankName ?? '',
       accountHolder: settings.accountHolder ?? '',
       accountNumber: settings.accountNumber ?? '',
+      showBankToBuyer: settings.showBankToBuyer ?? false,
+      showYapeToBuyer: settings.showYapeToBuyer ?? false,
       yapeNumber: settings.yapeNumber ?? '',
     });
   }

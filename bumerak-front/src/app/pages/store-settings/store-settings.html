@@ -41,7 +41,7 @@
 
           <fieldset class="mb-4">
             <legend class="h5">Datos de cobro</legend>
-            <p>Estos datos son privados. Puedes guardar una cuenta bancaria, un número de Yape o ambos.</p>
+            <p>Tus datos son privados por defecto. Elige qué métodos mostrar al titular de cada pedido pendiente, incluidos los pedidos anteriores.</p>
             <div class="row g-3 mb-3">
               <div class="col-md-6">
                 <label for="bank-name" class="form-label">Banco</label>
@@ -65,6 +65,18 @@
               </div>
             </div>
             <p class="form-text">Para quitar la cuenta, borra los tres campos bancarios. Para quitar Yape, borra el celular.</p>
+            <div class="border rounded-3 p-3 mb-3">
+              <strong>Formas de pago para compradores con cuenta</strong>
+              <div class="form-check mt-2">
+                <input class="form-check-input" type="checkbox" id="share-bank" formControlName="showBankToBuyer">
+                <label class="form-check-label" for="share-bank">Mostrar banco, titular y número de cuenta para transferencias</label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="share-yape" formControlName="showYapeToBuyer">
+                <label class="form-check-label" for="share-yape">Mostrar celular de Yape para pedidos en soles de tiendas peruanas</label>
+              </div>
+              <small>Completa los datos de cada método y guarda los cambios. Si borras los datos, el método se desactiva.</small>
+            </div>
             <p class="form-text">El cobro automático requiere conectar una pasarela de pago.</p>
           </fieldset>
 
