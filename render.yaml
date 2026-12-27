@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: bumerakstore-pruebas
+    runtime: docker
+    plan: free
+    branch: deploy/render-pruebas
+    dockerfilePath: ./Dockerfile.render
+    autoDeployTrigger: off
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: FLYWAY_USERNAME
+        sync: false
+      - key: FLYWAY_PASSWORD
+        sync: false
