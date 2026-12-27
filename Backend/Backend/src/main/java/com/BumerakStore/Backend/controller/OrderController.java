@@ -2,7 +2,7 @@ package com.BumerakStore.Backend.controller;
 
 import com.BumerakStore.Backend.dto.request.GuestOrderRequest;
 import com.BumerakStore.Backend.dto.request.GuestCheckoutRequest;
-import com.BumerakStore.Backend.dto.request.OrderRequest;
+import com.BumerakStore.Backend.service.OrderManagement;
 import com.BumerakStore.Backend.dto.response.OrderResponse;
 import com.BumerakStore.Backend.service.OrderService;
 import jakarta.validation.Valid;
@@ -19,11 +19,12 @@ import java.util.List;
 public class OrderController {
 
     private final OrderService orderService;
+    private final OrderManagement management;
 
     @PostMapping
-    public ResponseEntity<OrderResponse> createOrder(@Valid @RequestBody OrderRequest request) {
+    public ResponseEntity<OrderResponse> createOrder(@Valid @RequestBody OrderManagement.Checkout request) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(orderService.createOrderFromCart(request.destinationCountryCode()));
+                .body(management.checkout(request));
     }
 
     @PostMapping("/guest")
