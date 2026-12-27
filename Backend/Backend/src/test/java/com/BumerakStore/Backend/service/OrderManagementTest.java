@@ -1,14 +1,18 @@
 package com.BumerakStore.Backend.service;
 
-import com.BumerakStore.Backend.domain.entity.*;
-import com.BumerakStore.Backend.domain.enums.OrderStatus;
+import com.BumerakStore.Backend.domain.entity.Order;
+import com.BumerakStore.Backend.domain.entity.OrderItem;
+import com.BumerakStore.Backend.domain.entity.Product;
+import com.BumerakStore.Backend.domain.entity.Store;
+import com.BumerakStore.Backend.domain.entity.User;
 import com.BumerakStore.Backend.exception.BusinessException;
 import com.BumerakStore.Backend.exception.ResourceNotFoundException;
 import com.BumerakStore.Backend.mapper.OrderMapper;
 import com.BumerakStore.Backend.repository.ProductRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import java.util.List;
 import java.util.UUID;
