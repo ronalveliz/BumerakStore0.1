@@ -1,4 +1,5 @@
 # syntax=docker/dockerfile:1
+# Keep LF line endings for the embedded Bash scripts.
 FROM node:24-bookworm-slim AS ui
 WORKDIR /ui
 COPY bumerak-front/package*.json ./
