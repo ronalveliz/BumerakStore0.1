@@ -8,11 +8,49 @@ COPY bumerak-front/public/ public/
 COPY bumerak-front/src/ src/
 RUN npm run build -- --configuration production && test -f dist/bumerak-front/browser/index.html
 
-FROM maven:3.9-eclipse-temurin-21 AS api
+FROM maven:3.9-eclipse-temurin-21 AS toolchain
+FROM mysql:8.4 AS api
+USER root
+COPY --from=toolchain /opt/java/openjdk/ /opt/java/openjdk/
+COPY --from=toolchain /usr/share/maven/ /usr/share/maven/
+ENV JAVA_HOME=/opt/java/openjdk
 WORKDIR /api
 COPY Backend/Backend/pom.xml ./
 COPY Backend/Backend/src/ src/
-RUN mvn -B -ntp package && cp target/*.jar /service.jar
+# Integration tests need a real MySQL server. No host database or production secrets.
+RUN <<'TESTS'
+#!/bin/bash
+set -euo pipefail
+tmp=$(mktemp -d)
+chown mysql:mysql "$tmp"
+server=(mysqld --no-defaults --user=mysql --datadir="$tmp/data" --socket="$tmp/mysql.sock" --pid-file="$tmp/mysql.pid" --mysqlx=OFF --secure-file-priv=NULL)
+"${server[@]}" --initialize-insecure
+"${server[@]}" --bind-address=127.0.0.1 --port=3306 &
+pid=$!
+cleanup() {
+    kill "$pid" 2>/dev/null || true
+    wait "$pid" || true
+    rm -rf "$tmp"
+}
+trap cleanup EXIT
+for i in {1..60}; do
+    if mysqladmin --no-defaults --socket="$tmp/mysql.sock" -uroot ping --silent; then break; fi
+    kill -0 "$pid"
+    sleep 1
+done
+mysql --no-defaults --socket="$tmp/mysql.sock" -uroot <<'SQL'
+CREATE DATABASE bumerak_test CHARACTER SET utf8mb4;
+CREATE USER 'fixture'@'localhost' IDENTIFIED BY 'fixture-only';
+CREATE USER 'fixture'@'127.0.0.1' IDENTIFIED BY 'fixture-only';
+GRANT ALL ON bumerak_test.* TO 'fixture'@'localhost', 'fixture'@'127.0.0.1';
+SQL
+export DB_URL='jdbc:mysql://127.0.0.1:3306/bumerak_test?sslMode=DISABLED&serverTimezone=UTC&allowPublicKeyRetrieval=true'
+export DB_USERNAME=fixture DB_PASSWORD=fixture-only UPLOAD_DIR="$tmp/uploads"
+export SMTP_HOST=localhost SMTP_PORT=2525 SMTP_USERNAME=fixture SMTP_PASSWORD=fixture-only
+export JWT_SECRET="test-only-$(cat /proc/sys/kernel/random/uuid)-$(cat /proc/sys/kernel/random/uuid)"
+/usr/share/maven/bin/mvn -B -ntp package
+cp target/*.jar /service.jar
+TESTS
 
 FROM caddy:2-alpine AS proxy
 FROM eclipse-temurin:21-jre-jammy
