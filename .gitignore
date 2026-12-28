@@ -39,3 +39,13 @@ coverage/
 /uploads/
 /Backend/uploads/
 /Backend/Backend/uploads/
+
+# Copias privadas y credenciales de pruebas
+*.pem
+*.sql.gz
+antes-demo-*.sql
+*.dump
+admin*.txt
+cuentas-demo.txt
+compose.override.yaml
+compose.override.yml
