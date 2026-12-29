@@ -70,8 +70,8 @@ public class StoreGmailService {
         int updated = db.sql("""
                 INSERT INTO store_gmail_credentials (store_id, email, encrypted_password)
                 SELECT id, contact_email, :encrypted FROM stores
-                WHERE id = :storeId AND owner_id = :ownerId AND BINARY contact_email = :email
-                ON DUPLICATE KEY UPDATE email = :email, encrypted_password = :encrypted
+                WHERE id = :storeId AND owner_id = :ownerId AND contact_email = :email
+                ON CONFLICT (store_id) DO UPDATE SET email = EXCLUDED.email, encrypted_password = EXCLUDED.encrypted_password
                 """).param("storeId", storeId).param("ownerId", user.getId()).param("email", email)
                 .param("encrypted", encrypted).update();
         if (updated == 0) {
@@ -99,7 +99,7 @@ public class StoreGmailService {
         }
         return db.sql("""
                 SELECT encrypted_password FROM store_gmail_credentials
-                WHERE store_id = :storeId AND BINARY email = :email
+                WHERE store_id = :storeId AND email = :email
                 """).param("storeId", storeId).param("email", email).query(String.class).optional();
     }
 

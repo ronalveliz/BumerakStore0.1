@@ -1,0 +1,3 @@
+ALTER TABLE stores
+    ADD COLUMN show_bank_to_buyer BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN show_yape_to_buyer BOOLEAN NOT NULL DEFAULT FALSE;

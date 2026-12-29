@@ -118,9 +118,10 @@ public class WhatsAppInbox {
         db.sql("""
                 INSERT INTO whatsapp_conversations (store_id, contact, last_message_at, last_inbound_at)
                 VALUES (?, ?, ?, ?)
-                ON DUPLICATE KEY UPDATE last_message_at = GREATEST(last_message_at, ?),
-                                        last_inbound_at = GREATEST(last_inbound_at, ?)
-                """).params(storeId, contact, sentAt, sentAt, sentAt, sentAt).update();
+                ON CONFLICT (store_id, contact) DO UPDATE SET
+                    last_message_at = GREATEST(whatsapp_conversations.last_message_at, EXCLUDED.last_message_at),
+                    last_inbound_at = GREATEST(whatsapp_conversations.last_inbound_at, EXCLUDED.last_inbound_at)
+                """).params(storeId, contact, sentAt, sentAt).update();
         long id = db.sql("SELECT id FROM whatsapp_conversations WHERE store_id = ? AND contact = ?")
                 .params(storeId, contact).query(Long.class).single();
         saveMessage(id, metaId, "IN", body, sentAt);
@@ -129,7 +130,7 @@ public class WhatsAppInbox {
     private void saveMessage(long id, String metaId, String direction, String body, long sentAt) {
         db.sql("""
                 INSERT INTO whatsapp_messages (conversation_id, meta_id, direction, body, sent_at)
-                VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE id = id
+                VALUES (?, ?, ?, ?, ?) ON CONFLICT (conversation_id, meta_id) DO NOTHING
                 """).params(id, metaId.getBytes(StandardCharsets.UTF_8), direction, body, sentAt).update();
     }
 

@@ -1,13 +1,14 @@
 services:
   - type: web
-    name: bumerakstore-v1
+    name: bumerakstore-pg-staging
     runtime: docker
+    region: virginia
     plan: starter
     disk:
       name: catalogo
       mountPath: /var/data
       sizeGB: 1
-    branch: deploy/render-produccion-v1
+    branch: feature/postgresql-migration
     dockerfilePath: ./Dockerfile.render-prod
     autoDeployTrigger: off
     envVars:
@@ -16,7 +17,7 @@ services:
       - key: DB_HOST
         sync: false
       - key: DB_PORT
-        sync: false
+        value: "5432"
       - key: DB_NAME
         sync: false
       - key: DB_USERNAME

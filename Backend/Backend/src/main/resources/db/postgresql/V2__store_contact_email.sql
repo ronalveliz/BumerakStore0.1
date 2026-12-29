@@ -1,0 +1,1 @@
+ALTER TABLE stores ADD COLUMN contact_email VARCHAR(254) NULL;
