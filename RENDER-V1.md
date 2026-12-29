@@ -16,7 +16,7 @@ Durante la compilación se inicializa PostgreSQL 17 en loopback con una cuenta t
 
 La plantilla render.production.yaml solo define la aplicación de pruebas de pago en Virginia y el disco de fotos. No aprovisiona ni modifica bases de datos. No aplicarla sobre el Blueprint de MySQL. Revisar costes antes de crear recursos.
 
-1. Preparar una base PostgreSQL 17 vacía en Virginia. Mantener el perfil prod y dos roles de conexión separados. FLYWAY_USERNAME será propietario del esquema, con derechos de creación. DB_USERNAME debe tener CONNECT y USAGE, sin propiedad de tablas ni permisos de creación. Asignar contraseñas nuevas en el panel. Usar contraseñas sin codificación de URL.
+1. Preparar una base PostgreSQL 17 vacía en Virginia. Mantener el perfil prod y dos roles de conexión separados. FLYWAY_USERNAME será propietario del esquema, con derechos de creación. DB_USERNAME debe tener CONNECT y USAGE, sin propiedad de tablas ni permisos de creación. Asignar contraseñas nuevas en el panel. En las URL, codificar los caracteres especiales de las contraseñas con percent-encoding.
 2. En la nueva base, como propietario, adaptar los nombres de rol y ejecutar antes de las migraciones:
 
 ```sql
@@ -28,8 +28,14 @@ ALTER DEFAULT PRIVILEGES FOR ROLE bumerak_migrations IN SCHEMA public
   GRANT USAGE, SELECT ON SEQUENCES TO bumerak_app;
 ```
 
-3. DB_HOST requiere el nombre DNS externo completo con certificado válido y DB_PORT el puerto 5432. Limitar el acceso externo a las IP de salida del servicio antes de conectar. El perfil exige sslmode=verify-full y confianza de Java. La dirección interna de Render con certificado autofirmado no es compatible con esta política. No desactivar la validación para resolver un error.
-4. Definir DB_NAME, DB_USERNAME, DB_PASSWORD, FLYWAY_USERNAME, FLYWAY_PASSWORD y el origen público exacto APP_CORS_ALLOWED_ORIGINS (https, sin barra final). Revisar SMTP_HOST, SMTP_PORT, SMTP_USERNAME y SMTP_PASSWORD. Conservar en privado JWT_SECRET y STORE_GMAIL_ENCRYPTION_KEY. Los datos Gmail cifrados preexistentes requerirían la clave original.
+3. Configurar cuatro variables privadas en el Web Service de main con ./Dockerfile.render-prod y disco en /var/data.
+   - DATABASE_URL = postgresql://bumerak_app:CLAVE_CODIFICADA@HOST_EXTERNO:5432/bumerak_staging
+   - FLYWAY_DATABASE_URL = URL externa del propietario bumerak_migrations para la misma base.
+   - JWT_SECRET = secreto aleatorio de al menos 32 caracteres.
+   - STORE_GMAIL_ENCRYPTION_KEY = 32 bytes aleatorios en Base64 estándar. Conservar la clave original si ya hay credenciales cifradas.
+
+   Usar las URL sin parámetros ni fragmentos. El perfil prod aplica verify-full con el almacén de Java. Limitar acceso externo a las IP de salida del servicio. Si faltan ambas URL se mantienen DB_HOST, DB_PORT (5432), DB_NAME, DB_USERNAME, DB_PASSWORD, FLYWAY_USERNAME y FLYWAY_PASSWORD.
+4. Render proporciona RENDER_EXTERNAL_URL para CORS. Para dominio propio definir APP_CORS_ALLOWED_ORIGINS con el origen HTTPS sin barra final. Sin SMTP_HOST solo envían correo las tiendas con Gmail conectado. Para activar correo general definir SMTP_HOST, SMTP_USERNAME, SMTP_PASSWORD y opcionalmente SMTP_PORT (587).
 5. Tras migrar, como propietario ejecutar REVOKE INSERT, UPDATE, DELETE ON public.flyway_schema_history FROM bumerak_app; y revisar privilegios. Confirmar que el usuario 10001 escribe en /var/data/uploads y que se mantiene tras reiniciar.
 6. Antes de publicar verificar el administrador, registro, compra, cancelación, stock, historial, WhatsApp y permisos de tiendas. Comprobar la IP efectiva detrás de Caddy. Mantener pagos reales desactivados.
 

@@ -44,6 +44,9 @@ public class EmailService {
 
     private void sendProforma(String to, Long storeId, String storeEmail, String subject, String body, String filename, byte[] pdf) {
         Optional<JavaMailSender> connectedSender = gmail.senderFor(storeId, storeEmail);
+        if (connectedSender.isEmpty() && Boolean.parseBoolean(environment.getProperty("BUMERAK_SMTP_DISABLED"))) {
+            throw new MailPreparationException("Correo general sin configurar");
+        }
         JavaMailSender transport = connectedSender.orElse(mailSender);
         String sender = connectedSender.isPresent() ? storeEmail : resolveSender(storeId, storeEmail);
         try {
