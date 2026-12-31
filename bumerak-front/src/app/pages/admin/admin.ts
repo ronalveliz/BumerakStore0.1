@@ -146,6 +146,10 @@ export class AdminComponent implements OnInit {
       action: () => this.run(this.api.approveStore(store.id), 'Tienda aprobada correctamente.'),
     };
   }
+  protectedRole(user: AdminUser): boolean {
+    return user.rol === 'SUPERADMIN' || (user.rol === 'ADMIN' && !this.auth.isSuperAdmin());
+  }
+
   toggleUser(user: AdminUser) {
     this.pending = {
       title: 'Cambiar acceso del usuario',

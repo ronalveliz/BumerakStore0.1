@@ -14,6 +14,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+import com.BumerakStore.Backend.domain.enums.RolName;
+import org.springframework.security.core.Authentication;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -57,14 +59,20 @@ public class AdminController {
                 .collect(Collectors.toList()));
     }
 
+    private static RolName actor(Authentication auth) {
+        return auth.getAuthorities().stream().anyMatch(a -> "ROLE_SUPERADMIN".equals(a.getAuthority()))
+                ? RolName.SUPERADMIN : RolName.ADMIN;
+    }
+
     /**
      * Activa o desactiva (banea) un usuario.
      */
     @PutMapping("/users/{id}/toggle-status")
     @Transactional
-    public ResponseEntity<String> toggleUserStatus(@PathVariable Long id) {
-        User user = userRepository.findById(id)
+    public ResponseEntity<String> toggleUserStatus(@PathVariable Long id, Authentication auth) {
+        User user = userRepository.lockForRoleChange(id)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+        if (!actor(auth).canManage(user.getRol())) return ResponseEntity.status(403).build();
         user.setEnabled(!user.isEnabled());
         userRepository.save(user);
         return ResponseEntity.ok("Estado del usuario actualizado");
@@ -72,13 +80,14 @@ public class AdminController {
 
     @PutMapping("/users/{id}/role")
     @Transactional
-    public ResponseEntity<?> updateUserRole(@PathVariable Long id, @RequestParam String role) {
-        User user = userRepository.findById(id)
+    public ResponseEntity<?> updateUserRole(@PathVariable Long id, @RequestParam String role, Authentication auth) {
+        User user = userRepository.lockForRoleChange(id)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
 
         try {
-            // Convertimos el string al Enum (USER, TIENDA, EMPLEADO, ADMIN)
-            user.setRol(com.BumerakStore.Backend.domain.enums.RolName.valueOf(role.toUpperCase()));
+            RolName next = RolName.valueOf(role.toUpperCase(java.util.Locale.ROOT));
+            if (!actor(auth).canAssign(user.getRol(), next)) return ResponseEntity.status(403).build();
+            user.setRol(next);
             userRepository.save(user);
             return ResponseEntity.ok(java.util.Map.of("message", "Rol actualizado correctamente"));
         } catch (IllegalArgumentException e) {

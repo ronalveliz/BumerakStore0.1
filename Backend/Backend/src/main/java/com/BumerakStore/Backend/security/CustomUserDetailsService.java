@@ -29,7 +29,9 @@ public class CustomUserDetailsService implements UserDetailsService {
                 .username(u.getEmail())
                 .password(u.getPassword())
                 .disabled(!u.isEnabled()) // Si el admin lo baneó, se bloquea
-                .authorities(List.of(new SimpleGrantedAuthority("ROLE_" + u.getRol().name())))
+                .authorities(u.getRol() == com.BumerakStore.Backend.domain.enums.RolName.SUPERADMIN
+                        ? List.of(new SimpleGrantedAuthority("ROLE_SUPERADMIN"), new SimpleGrantedAuthority("ROLE_ADMIN"))
+                        : List.of(new SimpleGrantedAuthority("ROLE_" + u.getRol().name())))
                 .build();
     }
 }

@@ -59,6 +59,12 @@ export const routes: Routes = [
   },
   { path: 'my-orders', component: MyOrdersComponent, canActivate: [authGuard] },
 
+  {
+    path: 'superadmin',
+    loadComponent: () => import('./pages/admin/admin').then((m) => m.AdminComponent),
+    canActivate: [adminGuard],
+    data: { ownerOnly: true },
+  },
   // SOLO ADMIN (Requieren ser Admin)
   {
     path: 'admin',

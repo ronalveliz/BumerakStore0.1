@@ -44,7 +44,7 @@ public class StoreAccessService {
 
     /** Retorna true si es ADMIN. */
     public boolean isAdmin(User user) {
-        return user.getRol() == RolName.ADMIN;
+        return user.getRol().administrator();
     }
 
     /** Retorna true si es el dueño de la tienda. */

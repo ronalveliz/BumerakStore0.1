@@ -22,7 +22,7 @@ export class LoginComponent {
   onLogin() {
     this.authService.login(this.credentials).subscribe({
       next: () => {
-        this.router.navigate([this.authService.isAdmin() ? '/admin' : '/profile']);
+        this.router.navigate([this.authService.isSuperAdmin() ? '/superadmin' : this.authService.isAdmin() ? '/admin' : '/profile']);
       },
       error: (err) => {
         this.errorMessage = 'Credenciales incorrectas.';

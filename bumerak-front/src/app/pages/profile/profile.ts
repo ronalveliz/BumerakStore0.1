@@ -100,7 +100,7 @@ export class ProfileComponent implements OnInit {
     if (!this.profile) return;
 
     // Si es ADMIN usamos el endpoint global, si no, el de "mis tiendas"
-    const url = this.profile.rol === 'ADMIN' 
+    const url = ['ADMIN', 'SUPERADMIN'].includes(this.profile.rol) 
       ? `${apiBase}/admin/stores`
       : `${apiBase}/stores/my-stores`;
 

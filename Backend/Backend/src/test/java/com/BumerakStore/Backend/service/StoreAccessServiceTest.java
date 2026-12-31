@@ -97,6 +97,14 @@ class StoreAccessServiceTest {
     }
 
     @Test
+    void superAdminCanManageOtherStores() {
+        login(RolName.SUPERADMIN);
+        store(10L, 2L);
+        access.assertOwnerOrAdmin(10L);
+        access.assertCanManageStore(10L);
+    }
+
+    @Test
     void adminCanManageExistingStoresOnly() {
         login(RolName.ADMIN);
         store(10L, 2L);

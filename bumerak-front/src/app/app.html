@@ -32,7 +32,7 @@
               ><a routerLink="/my-orders"><i class="bi bi-bag-check"></i> Mis pedidos</a>
               <a routerLink="/whatsapp"><i class="bi bi-whatsapp"></i> WhatsApp para tiendas</a>
               @if (auth.isAdmin()) {
-                <a routerLink="/admin"><i class="bi bi-shield-check"></i> Administración</a>
+                <a [routerLink]="auth.isSuperAdmin() ? '/superadmin' : '/admin'"><i class="bi bi-shield-check"></i> Administración</a>
               }
               <button (click)="menuOpen.set(false); auth.logout()">
                 <i class="bi bi-box-arrow-right"></i> Cerrar sesión
@@ -68,7 +68,7 @@
         >
       }
       @if (auth.isAdmin()) {
-        <a routerLink="/admin" routerLinkActive="current"
+        <a [routerLink]="auth.isSuperAdmin() ? '/superadmin' : '/admin'" routerLinkActive="current"
           ><i class="bi bi-shield-lock"></i> Administración</a
         >
       } @else {

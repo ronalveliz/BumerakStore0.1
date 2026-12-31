@@ -24,7 +24,7 @@
       </button>
       <div class="admin-identity">
         <span class="avatar">A</span>
-        <div><strong>Administrador</strong><small>Gestión del marketplace</small></div>
+        <div><strong>{{ auth.isSuperAdmin() ? 'Superadministrador' : 'Administrador' }}</strong><small>Gestión del marketplace</small></div>
         <i class="bi bi-shield-check"></i>
       </div>
     </div>
@@ -33,7 +33,7 @@
     <header class="topbar">
       <span
         >Administración <i class="bi bi-chevron-right"></i> <strong>{{ title }}</strong></span
-      ><span class="access-badge"><i class="bi bi-shield-check"></i> Acceso administrador</span>
+      ><span class="access-badge"><i class="bi bi-shield-check"></i> {{ auth.isSuperAdmin() ? 'Acceso de propietario' : 'Acceso administrador' }}</span>
     </header>
     <div class="page-content">
       <section class="page-heading">
@@ -203,6 +203,7 @@
                   <option value="TIENDA">Propietario</option>
                   <option value="EMPLEADO">Empleado</option>
                   <option value="ADMIN">Administrador</option>
+                  <option value="SUPERADMIN">Superadministrador</option>
                 }
                 @if (activeTab === 'products') {
                   <option value="low">Stock bajo (≤ 5)</option>
@@ -304,20 +305,23 @@
                             <select
                               class="role-select"
                               [value]="user.rol"
-                              [disabled]="busy || loading"
+                              [disabled]="busy || loading || protectedRole(user)"
                               [attr.aria-label]="'Rol de ' + user.email"
                               (change)="changeRole(user, $event)"
                             >
                               <option value="USER">Cliente</option>
                               <option value="TIENDA">Propietario</option>
                               <option value="EMPLEADO">Empleado</option>
-                              <option value="ADMIN">Administrador</option>
+                              <option value="ADMIN" [disabled]="!auth.isSuperAdmin()">Administrador</option>
+                              @if (user.rol === 'SUPERADMIN') {
+                                <option value="SUPERADMIN" disabled>Superadministrador</option>
+                              }
                             </select>
                           </td>
                           <td class="right">
                             <button
                               class="action secondary compact"
-                              [disabled]="busy || loading"
+                              [disabled]="busy || loading || protectedRole(user)"
                               (click)="toggleUser(user)"
                             >
                               <i class="bi bi-person-lock"></i> Cambiar acceso

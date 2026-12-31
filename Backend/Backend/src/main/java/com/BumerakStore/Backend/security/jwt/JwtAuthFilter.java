@@ -42,12 +42,14 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         final String jwt = authHeader.substring(7);
 
-        if (!jwtService.isValid(jwt)) {
+        final io.jsonwebtoken.Claims claims;
+        try {
+            claims = jwtService.parse(jwt);
+        } catch (io.jsonwebtoken.JwtException | IllegalArgumentException invalid) {
             filterChain.doFilter(request, response);
             return;
         }
-
-        final String userEmail = jwtService.extractEmail(jwt);
+        final String userEmail = claims.getSubject();
 
         // Si el email existe y no hay autenticación previa en el contexto
         if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
@@ -58,7 +60,14 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 filterChain.doFilter(request, response);
                 return;
             }
-            if (!userDetails.isEnabled()) {
+            // Require a fresh login after any role change, including elevation.
+            boolean owner = userDetails.getAuthorities().stream()
+                    .anyMatch(a -> "ROLE_SUPERADMIN".equals(a.getAuthority()));
+            Object issuedRole = claims.get("rol");
+            boolean sameRole = owner ? "SUPERADMIN".equals(issuedRole)
+                    : userDetails.getAuthorities().stream()
+                        .anyMatch(a -> a.getAuthority().equals("ROLE_" + issuedRole));
+            if (!userDetails.isEnabled() || !sameRole) {
                 filterChain.doFilter(request, response);
                 return;
             }

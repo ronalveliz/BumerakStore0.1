@@ -20,6 +20,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("select case when count(u) > 0 then true else false end from User u where lower(u.email) = lower(:email)")
     boolean existsByEmail(@Param("email") String email);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.id = :id")
+    Optional<User> lockForRoleChange(@Param("id") Long id);
+
     boolean existsByRolAndEnabledTrue(RolName rol);
 
     @Modifying

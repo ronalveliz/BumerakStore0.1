@@ -6,6 +6,10 @@ export const adminGuard: CanActivateFn = (route, state) => {
   const authService = inject(Auth);
   const router = inject(Router);
 
+  if (route.data['ownerOnly'] && !(authService.isLoggedIn() && authService.isSuperAdmin())) {
+    return router.parseUrl('/login');
+  }
+
   // Verificamos que esté logueado Y que su rol sea Admin
   if (authService.isLoggedIn() && authService.isAdmin()) {
     return true;

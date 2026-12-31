@@ -45,6 +45,10 @@ export class Auth {
   }
 
    isAdmin(): boolean {
-    return localStorage.getItem('rol') === 'ADMIN';
+    return localStorage.getItem('rol') === 'ADMIN' || this.isSuperAdmin();
+  }
+
+  isSuperAdmin(): boolean {
+    return localStorage.getItem('rol') === 'SUPERADMIN';
   }
 }
