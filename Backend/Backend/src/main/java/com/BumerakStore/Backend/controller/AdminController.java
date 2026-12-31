@@ -73,6 +73,7 @@ public class AdminController {
         User user = userRepository.lockForRoleChange(id)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
         if (!actor(auth).canManage(user.getRol())) return ResponseEntity.status(403).build();
+        userRepository.cancelRecovery(id);
         user.setEnabled(!user.isEnabled());
         userRepository.save(user);
         return ResponseEntity.ok("Estado del usuario actualizado");
@@ -87,6 +88,7 @@ public class AdminController {
         try {
             RolName next = RolName.valueOf(role.toUpperCase(java.util.Locale.ROOT));
             if (!actor(auth).canAssign(user.getRol(), next)) return ResponseEntity.status(403).build();
+            userRepository.cancelRecovery(id);
             user.setRol(next);
             userRepository.save(user);
             return ResponseEntity.ok(java.util.Map.of("message", "Rol actualizado correctamente"));

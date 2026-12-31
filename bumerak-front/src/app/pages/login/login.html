@@ -1,7 +1,39 @@
 ﻿<div class="login-container">
   <div class="auth-card">
     <span class="auth-icon"><i class="bi bi-person-lock"></i></span>
+    @if (recovering) {
+      <h2>Recuperar contraseña</h2>
+      <p class="auth-description">Usa la clave de un solo uso recibida de soporte. Caduca en 15 minutos.</p>
+      <form #resetForm="ngForm" (ngSubmit)="reset(temporary.value, next.value, repeat.value)">
+        <div class="form-group">
+          <label for="reset-email">Correo electrónico</label>
+          <input id="reset-email" name="email" type="email" autocomplete="username" required email
+            [(ngModel)]="credentials.email" />
+        </div>
+        <div class="form-group">
+          <label for="temporary">Contraseña temporal</label>
+          <input id="temporary" #temporary type="password" autocomplete="one-time-code" name="temporary" ngModel required />
+        </div>
+        <div class="form-group">
+          <label for="next">Nueva contraseña</label>
+          <input id="next" #next type="password" autocomplete="new-password" name="next" ngModel required
+            minlength="12" placeholder="Mínimo 12 caracteres" />
+        </div>
+        <div class="form-group">
+          <label for="repeat">Repite la nueva contraseña</label>
+          <input id="repeat" #repeat type="password" autocomplete="new-password" name="repeat" ngModel required />
+        </div>
+        @if (errorMessage) { <p class="error" role="alert">{{ errorMessage }}</p> }
+        <button type="submit" class="btn btn-primary w-100" [disabled]="resetForm.invalid || resetting">
+          {{ resetting ? 'Guardando…' : 'Guardar nueva contraseña' }}
+        </button>
+        <button type="button" class="btn btn-link mt-2" [disabled]="resetting" (click)="switchForm(false)">Volver al inicio de sesión</button>
+      </form>
+    } @else {
     <h2>Bienvenido de nuevo</h2>
+    @if (recovered) {
+      <p class="alert alert-success" role="status">Contraseña actualizada. Inicia sesión con tu nueva contraseña.</p>
+    }
     <p class="auth-description">
       Accede a tu cuenta para seguir comprando y gestionar tus pedidos.
     </p>
@@ -37,10 +69,12 @@
       <button type="submit" class="btn btn-primary w-100" [disabled]="loginForm.invalid">
         Iniciar sesión <i class="bi bi-arrow-right ms-2"></i>
       </button>
+      <button type="button" class="btn btn-link mt-2 w-100" (click)="switchForm(true)">Tengo una contraseña temporal</button>
       <div class="auth-footnote">
         ¿Todavía no tienes cuenta?
         <button type="button" class="btn btn-link p-0" (click)="goToRegister()">Regístrate</button>
       </div>
     </form>
+    }
   </div>
 </div>

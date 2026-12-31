@@ -22,9 +22,16 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
+        return loadAtVersion(email, null);
+    }
+
+    public UserDetails loadAtVersion(String email, Integer version) {
         User u = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado: " + email));
 
+        if (version != null && version != u.getRecoveryVersion()) {
+            throw new UsernameNotFoundException("Sesión caducada");
+        }
         return org.springframework.security.core.userdetails.User.builder()
                 .username(u.getEmail())
                 .password(u.getPassword())

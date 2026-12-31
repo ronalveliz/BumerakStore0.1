@@ -55,7 +55,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
             UserDetails userDetails;
             try {
-                userDetails = userDetailsService.loadUserByUsername(userEmail);
+                userDetails = userDetailsService.loadAtVersion(userEmail, claims.get("rv") instanceof Integer v ? v : 0);
             } catch (UsernameNotFoundException ex) {
                 filterChain.doFilter(request, response);
                 return;

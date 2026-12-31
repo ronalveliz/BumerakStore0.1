@@ -14,6 +14,10 @@ export class Auth {
 
   public isLoggedIn = signal<boolean>(!!localStorage.getItem('token'));
 
+  recover(email: string, code: string, newPassword: string) {
+    return this.http.post<void>(`${this.apiUrl}/recover`, { email, code, newPassword });
+  }
+
   login(credentials: { email: string; password: string }) {
     return this.http.post<{ token: string; email: string; rol: string }>(`${this.apiUrl}/login`, credentials)
       .pipe(

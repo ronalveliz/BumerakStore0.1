@@ -30,6 +30,10 @@ export class AdminService {
     return this.http.put<StoreResponse>(`${this.apiUrl}/stores/${id}/approve`, {});
   }
 
+  issueTemporaryPassword(id: number) {
+    return this.http.post<{code: string}>(`${this.apiUrl}/admin/users/${id}/temporary-password`, {});
+  }
+
   toggleUserStatus(id: number): Observable<any> {
     return this.http.put(
       `${this.apiUrl}/admin/users/${id}/toggle-status`,

@@ -186,6 +186,36 @@ export class AdminComponent implements OnInit {
     return user.rol === 'SUPERADMIN' || (user.rol === 'ADMIN' && !this.auth.isSuperAdmin());
   }
 
+  accessUser: AdminUser | null = null;
+  generating = false;
+  temporaryCode = '';
+  accessError = '';
+
+  openAccess(user: AdminUser, dialog: HTMLDialogElement) {
+    if (this.protectedRole(user)) return;
+    this.accessUser = user;
+    this.accessError = this.temporaryCode = '';
+    dialog.showModal();
+  }
+
+  issueCode(user: AdminUser) {
+    if (!this.auth.isSuperAdmin() || this.protectedRole(user) || this.generating || this.temporaryCode) return;
+    this.generating = true;
+    this.accessError = '';
+    this.api.issueTemporaryPassword(user.id).subscribe({
+      next: ({code}) => {
+        this.generating = false;
+        this.temporaryCode = code;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.generating = false;
+        this.accessError = 'No se pudo generar la clave. Comprueba que la cuenta esté activa y que sigas conectado.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
   toggleUser(user: AdminUser) {
     this.pending = {
       title: 'Cambiar acceso del usuario',

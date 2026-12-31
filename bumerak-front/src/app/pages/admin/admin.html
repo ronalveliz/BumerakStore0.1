@@ -355,7 +355,7 @@
                             <button
                               class="action secondary compact"
                               [disabled]="busy || loading || protectedRole(user)"
-                              (click)="toggleUser(user)"
+                              (click)="openAccess(user, accessDialog)"
                             >
                               <i class="bi bi-person-lock"></i> Cambiar acceso
                             </button>
@@ -414,8 +414,8 @@
             }
             @if (activeTab === 'users') {
               <p class="table-note">
-                <i class="bi bi-info-circle"></i> Cambiar acceso activa o bloquea al usuario. Se
-                pedirá confirmación antes de aplicar cualquier cambio.
+                <i class="bi bi-info-circle"></i> En Cambiar acceso puedes activar o bloquear una cuenta.
+                @if (auth.isSuperAdmin()) { También puedes generar una contraseña temporal. }
               </p>
             }
           </section>
@@ -440,3 +440,34 @@
     </div>
   </dialog>
 }
+
+<dialog #accessDialog class="confirm-dialog" aria-labelledby="access-title"
+  (cancel)="generating && $event.preventDefault()"
+  (close)="accessUser = null; temporaryCode = ''; accessError = ''">
+  @if (accessUser; as target) {
+    <h2 id="access-title" class="mt-0">Cambiar acceso</h2>
+    <p class="text-break"><strong>{{ target.nombre }}</strong><br>{{ target.email }}</p>
+    @if (temporaryCode) {
+      <label for="issued-code" class="form-label fw-bold">Contraseña temporal de un solo uso</label>
+      <input id="issued-code" class="form-control font-monospace" readonly [value]="temporaryCode"
+        #issued (click)="issued.select()" />
+      <p class="mt-3" role="status">Caduca en 15 minutos. Cópiala antes de cerrar y entrégala en privado.
+        El usuario debe elegir «Tengo una contraseña temporal» al iniciar sesión.</p>
+    } @else {
+      @if (auth.isSuperAdmin()) {
+        <h3 class="fs-6">Recuperar contraseña</h3>
+        <p class="small mb-2">Verifica la identidad del usuario. La nueva clave anulará cualquier
+          clave temporal anterior. Su contraseña actual seguirá activa hasta completar el cambio.</p>
+        <button type="button" class="action primary w-100" [disabled]="generating" (click)="issueCode(target)">
+          <i class="bi bi-key"></i>{{ generating ? 'Generando…' : 'Generar contraseña temporal' }}
+        </button>
+        @if (accessError) { <p class="text-danger mt-2" role="alert">{{ accessError }}</p> }
+        <hr>
+      }
+      <button type="button" class="action secondary w-100" [disabled]="generating"
+        (click)="accessDialog.close(); toggleUser(target)">Activar o bloquear cuenta</button>
+    }
+    <button class="action secondary mt-3" type="button" [disabled]="generating"
+      (click)="accessDialog.close()">Cerrar</button>
+  }
+</dialog>

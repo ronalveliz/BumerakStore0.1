@@ -67,7 +67,7 @@ public class SecurityConfig {
 
                     auth
                         // 1. RUTAS PÚBLICAS
-                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login", "/api/auth/recover").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/cart/guest/proforma").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/webhooks/whatsapp").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/webhooks/whatsapp").permitAll()

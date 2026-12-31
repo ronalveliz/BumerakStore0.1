@@ -50,6 +50,7 @@ public class AuthService {
         if (userRepository.updatePassword(user.getId(), currentHash, passwordEncoder.encode(request.newPassword())) != 1) {
             throw new BusinessException("No se pudo actualizar la contraseña. Vuelve a intentarlo.");
         }
+        userRepository.cancelRecovery(user.getId());
     }
 
     /**
@@ -89,21 +90,13 @@ public class AuthService {
      * Inicia sesión validando las credenciales con Spring Security.
      */
     public AuthResponse login(LoginRequest request) {
-        // Esto valida automáticamente el email y la contraseña encriptada
+        // Read the version before authentication so a concurrent reset cannot upgrade this token.
+        var account = userRepository.findByEmail(request.email());
         authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        request.email(),
-                        request.password()
-                )
-        );
-
-        // Si no lanzó excepción, las credenciales son correctas. Buscamos al usuario.
-        User user = userRepository.findByEmail(request.email())
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
-
-        // Generamos el Token JWT
-        String jwtToken = jwtService.generateToken(user.getEmail(), user.getRol().name());
-
+                new UsernamePasswordAuthenticationToken(request.email(), request.password()));
+        User user = account.orElseThrow(() ->
+                new org.springframework.security.authentication.BadCredentialsException("Credenciales incorrectas"));
+        String jwtToken = jwtService.generateToken(user.getEmail(), user.getRol().name(), user.getRecoveryVersion());
         return new AuthResponse(jwtToken, user.getEmail(), user.getRol().name());
     }
 }

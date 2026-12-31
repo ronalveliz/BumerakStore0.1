@@ -27,10 +27,15 @@ public class JwtService {
 
     /** Genera un token con el email y el rol del usuario. */
     public String generateToken(String email, String rol) {
+        return generateToken(email, rol, 0);
+    }
+
+    public String generateToken(String email, String rol, int version) {
         Date now = new Date();
         return Jwts.builder()
                 .subject(email)
                 .claim("rol", rol)
+                .claim("rv", version)
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + expirationMs))
                 .signWith(key)

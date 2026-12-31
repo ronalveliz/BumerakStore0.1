@@ -24,6 +24,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("select u from User u where u.id = :id")
     Optional<User> lockForRoleChange(@Param("id") Long id);
 
+    @Modifying
+    @Query(value = "UPDATE users SET recovery_digest = NULL, recovery_until = NULL WHERE id = :id", nativeQuery = true)
+    void cancelRecovery(@Param("id") Long id);
+
     boolean existsByRolAndEnabledTrue(RolName rol);
 
     @Modifying

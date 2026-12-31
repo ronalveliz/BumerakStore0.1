@@ -51,6 +51,9 @@ public class User {
     @Builder.Default
     private boolean enabled = true;
 
+    @Column(name = "recovery_version", insertable = false, updatable = false)
+    private int recoveryVersion;
+
     @OneToMany(mappedBy = "owner", fetch = FetchType.LAZY)
     @Builder.Default
     private List<Store> stores = new ArrayList<>();
