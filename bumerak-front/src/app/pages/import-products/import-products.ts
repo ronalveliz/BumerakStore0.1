@@ -1,10 +1,12 @@
 import { apiBase } from '../../api-environment';
 import { Component, inject, ChangeDetectorRef, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import * as XLSX from 'xlsx';
+
+import { columns, parseProducts } from './import-products-sheet';
 
 @Component({
   selector: 'app-import-products',
@@ -19,7 +21,9 @@ export class ImportProductsComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   isProcessing = false;
-  previewData: any[] = [];
+  previewData: ReturnType<typeof parseProducts> = [];
+  fileError = '';
+  reading = false;
   
   // NUEVO: Lista de tiendas y tienda seleccionada
   stores: any[] = [];
@@ -34,44 +38,55 @@ export class ImportProductsComponent implements OnInit {
     this.http.get<any[]>(`${apiBase}/admin/stores`).subscribe({
       next: (data) => {
         this.stores = data;
-        // Seleccionamos la primera tienda por defecto si hay alguna
-        if (this.stores.length > 0) {
-          this.selectedStoreId = this.stores[0].id;
-        }
         this.cdr.detectChanges();
       },
       error: (err) => console.error('Error cargando tiendas', err)
     });
   }
 
-  onFileChange(event: any) {
-    const target: DataTransfer = <DataTransfer>(event.target);
-    if (target.files.length !== 1) return;
+  downloadTemplate() {
+    const book = XLSX.utils.book_new();
+    const sheet = XLSX.utils.aoa_to_sheet([columns]);
+    sheet['!cols'] = [37, 65, 16, 12, 55].map(wch => ({wch}));
+    XLSX.utils.book_append_sheet(book, sheet, 'Productos');
+    const guide = XLSX.utils.aoa_to_sheet([
+      ['Campo', 'Cómo rellenar la hoja Productos'],
+      ['Productos', 'Mantén el orden de las columnas. Añade un producto por fila desde la fila 2.'],
+      ['Nombre', 'Obligatorio. Máximo de 255 caracteres.'],
+      ['Descripción', 'Opcional. Hasta 1000 caracteres. Incluye tallas y código si corresponde.'],
+      ['Precio', 'Número positivo sin símbolo de moneda. Se usa la moneda de la tienda.'],
+      ['Stock', 'Cantidad entera desde cero.'],
+      ['Imagen URL', 'Opcional. Usa una URL pública HTTPS. Las fotos incrustadas no se importan.'],
+      [], columns, ['Anillo Luna', 'Talla 7', 39.9, 4, '']
+    ]);
+    guide['!cols'] = [22, 90, 14, 12, 35].map(wch => ({wch}));
+    XLSX.utils.book_append_sheet(book, guide, 'Guía');
+    XLSX.writeFile(book, 'Plantilla_BumerakStore.xlsx');
+  }
 
-    const reader: FileReader = new FileReader();
-    reader.onload = (e: any) => {
-      const bstr: string = e.target.result;
-      const wb: XLSX.WorkBook = XLSX.read(bstr, { type: 'binary' });
-      const wsname: string = wb.SheetNames[0];
-      const ws: XLSX.WorkSheet = wb.Sheets[wsname];
-      
-      const data = XLSX.utils.sheet_to_json(ws, { header: 1 });
-      const rows = data.slice(1); // Quitamos la cabecera
-      
-      this.previewData = rows.map((row: any) => ({
-        name: row[0],
-        description: row[1],
-        precio: row[2],
-        stock: row[3],
-        imageUrl: row[4] || ''
-      }));
-
+  async onFileChange(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file || this.reading || this.isProcessing) return;
+    this.previewData = [];
+    this.fileError = '';
+    this.reading = true;
+    try {
+      const book = XLSX.read(await file.arrayBuffer(), { type: 'array', sheets: 0 });
+      const sheet = book.Sheets[book.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {header: 1, blankrows: true, defval: null});
+      this.previewData = parseProducts(rows);
+    } catch (error) {
+      this.fileError = error instanceof Error ? error.message : 'No se pudo leer el archivo Excel.';
+      input.value = '';
+    } finally {
+      this.reading = false;
       this.cdr.detectChanges();
-    };
-    reader.readAsBinaryString(target.files[0]);
+    }
   }
 
   importProducts() {
+    if (this.isProcessing || this.reading) return;
     // Validamos que haya tienda seleccionada y productos cargados
     if (this.previewData.length === 0 || !this.selectedStoreId) {
       alert('Por favor, selecciona una tienda y carga un archivo válido.');
@@ -85,8 +100,8 @@ export class ImportProductsComponent implements OnInit {
     const bulkData = this.previewData.map(prod => ({
       name: prod.name,
       description: prod.description,
-      precio: Number(prod.precio) || 0,
-      stock: Number(prod.stock) || 0,
+      precio: prod.precio,
+      stock: prod.stock,
       storeId: this.selectedStoreId, // <-- Usamos la tienda seleccionada
       categoryId: null,
       imageUrl: prod.imageUrl || null

@@ -4,10 +4,17 @@
       <h3>Importar Productos desde Excel (Admin)</h3>
     </div>
     <div class="card-body">
-      <!-- SELECTOR DE TIENDA -->
+      <div class="mb-4">
+        <button type="button" class="btn btn-outline-success" (click)="downloadTemplate()">
+          <i class="bi bi-download me-2" aria-hidden="true"></i>Descargar plantilla Excel
+        </button>
+        <p class="mt-2 mb-0">Rellena la primera hoja con un producto por fila. Consulta la hoja Guía para ver un ejemplo.
+          Las fotos se importan mediante enlaces, no como imágenes incrustadas.</p>
+      </div>
       <div class="mb-4 p-3 bg-light border rounded">
         <label class="form-label fw-bold">1. Selecciona la tienda de destino</label>
-        <select class="form-select" [(ngModel)]="selectedStoreId">
+        <select class="form-select" [(ngModel)]="selectedStoreId" [disabled]="isProcessing">
+          <option [ngValue]="null" disabled>Elige una tienda</option>
           @for (store of stores; track store.id) {
             <option [ngValue]="store.id">
               {{ store.name }} (ID: {{ store.id }}) - {{ store.status }}
@@ -23,12 +30,15 @@
         <label class="form-label fw-bold">2. Selecciona el archivo Excel (.xlsx)</label>
         <input
           type="file"
+          [disabled]="reading || isProcessing"
           class="form-control"
           (change)="onFileChange($event)"
           accept=".xlsx, .xls"
         />
       </div>
 
+      @if (fileError) { <div role="alert" class="alert alert-danger">{{ fileError }}</div> }
+      @if (reading) { <p role="status">Leyendo Excel…</p> }
       @if (previewData.length > 0) {
         <h5 class="mt-4">Previsualización ({{ previewData.length }} productos):</h5>
         <div class="table-responsive">
@@ -37,21 +47,22 @@
               <tr>
                 <th>Nombre</th>
                 <th>Precio</th>
-                <th>Stock</th>
+                <th>Stock</th><th>Imagen</th>
               </tr>
             </thead>
             <tbody>
-              @for (prod of previewData; track prod.name) {
+              @for (prod of previewData; track $index) {
                 <tr>
                   <td>{{ prod.name }}</td>
 <td>{{ prod.precio }} {{ currencyCode }}</td>
-                  <td>{{ prod.stock }}</td>
+                  <td>{{ prod.stock }}</td><td>{{ prod.imageUrl ? 'Con enlace' : 'Sin enlace' }}</td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
 
+        <p>Revisa las existencias antes de confirmar. Repetir la importación puede duplicar productos.</p>
         <button
           class="btn btn-success w-100 mt-3"
           (click)="importProducts()"
