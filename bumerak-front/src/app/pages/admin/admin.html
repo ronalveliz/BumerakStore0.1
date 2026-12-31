@@ -1,5 +1,5 @@
 ﻿<div class="admin-layout">
-  <aside class="sidebar" aria-label="Administración">
+  <aside class="sidebar overflow-auto" aria-label="Administración">
     <span class="workspace-label">ESPACIO DE ADMINISTRACIÓN</span>
     <nav class="side-nav" aria-label="Secciones del panel">
       @for (tab of tabs; track tab.id) {
@@ -19,6 +19,39 @@
     <div class="sidebar-bottom">
       <a routerLink="/catalog"><i class="bi bi-arrow-up-right-square"></i> Ir al marketplace</a>
       <a routerLink="/profile"><i class="bi bi-person-circle"></i> Mi perfil</a>
+      @if (auth.isSuperAdmin()) {
+        <button type="button" (click)="passwordDialog.showModal()" aria-haspopup="dialog">
+          <i class="bi bi-key" aria-hidden="true"></i> Cambiar mi contraseña
+        </button>
+        <dialog #passwordDialog class="confirm-dialog text-start" aria-labelledby="password-title"
+          (cancel)="passwordSaving && $event.preventDefault()"
+          (close)="passwordFields.reset(); passwordError = ''">
+          <form ngNoForm #passwordFields method="dialog"
+            (submit)="$event.preventDefault(); saveMyPassword(passwordDialog, currentPwd.value, newPwd.value, repeatPwd.value)">
+            <h2 id="password-title" class="mt-0">Cambiar mi contraseña</h2>
+            <label class="form-label" for="owner-current">Contraseña actual</label>
+            <input #currentPwd id="owner-current" class="form-control mb-3" type="password"
+              autocomplete="current-password" required autofocus [disabled]="passwordSaving" />
+            <label class="form-label" for="owner-new">Nueva contraseña</label>
+            <input #newPwd id="owner-new" class="form-control" type="password" required
+              minlength="12" autocomplete="new-password" aria-describedby="pwd-help" [disabled]="passwordSaving" />
+            <small class="d-block text-muted mb-3" id="pwd-help">Usa al menos 12 caracteres.</small>
+            <label class="form-label" for="owner-repeat">Repite la nueva contraseña</label>
+            <input #repeatPwd id="owner-repeat" class="form-control mb-3" type="password"
+              autocomplete="new-password" required [disabled]="passwordSaving" />
+            @if (passwordError) {
+              <p class="text-danger" role="alert">{{ passwordError }}</p>
+            }
+            <div class="row-actions flex-wrap">
+              <button class="action secondary" type="button" [disabled]="passwordSaving"
+                (click)="passwordDialog.close()">Cancelar</button>
+              <button class="action primary" type="submit" [disabled]="passwordSaving">
+                {{ passwordSaving ? 'Guardando…' : 'Guardar contraseña' }}
+              </button>
+            </div>
+          </form>
+        </dialog>
+      }
       <button type="button" (click)="auth.logout()">
         <i class="bi bi-box-arrow-right"></i> Cerrar sesión
       </button>

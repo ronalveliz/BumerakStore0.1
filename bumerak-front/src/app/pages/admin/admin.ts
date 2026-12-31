@@ -5,6 +5,7 @@ import { ElementRef, ViewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { forkJoin, Observable } from 'rxjs';
 import { AdminService, StoreResponse } from '../../services/admin';
+import { UserService } from '../../services/user';
 import { Auth } from '../../services/auth';
 type Tab = 'overview' | 'stores' | 'users' | 'products';
 interface AdminUser {
@@ -36,6 +37,41 @@ export class AdminComponent implements OnInit {
   private api = inject(AdminService);
   private cdr = inject(ChangeDetectorRef);
   readonly auth = inject(Auth);
+  private usersApi = inject(UserService);
+  passwordSaving = false;
+  passwordError = '';
+
+  saveMyPassword(dialog: HTMLDialogElement, current: string, next: string, repeat: string) {
+    if (this.passwordSaving || !this.auth.isSuperAdmin()) return;
+    if (!current.trim() || !next.trim() || next.length < 12) {
+      this.passwordError = 'Introduce tu contraseña actual y una nueva de al menos 12 caracteres.';
+      return;
+    }
+    if (next !== repeat || current === next) {
+      this.passwordError = next !== repeat
+        ? 'Las contraseñas nuevas no coinciden.'
+        : 'Elige una contraseña distinta de la actual.';
+      return;
+    }
+    this.passwordSaving = true;
+    this.passwordError = '';
+    this.usersApi.changePassword(current, next).subscribe({
+      next: () => {
+        this.passwordSaving = false;
+        this.error = '';
+        this.message = 'Tu contraseña se ha actualizado.';
+        dialog.close();
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.passwordSaving = false;
+        this.passwordError = err.status === 400 && typeof err.error?.message === 'string'
+          ? err.error.message : 'No se pudo cambiar la contraseña. Comprueba tu sesión.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
   activeTab: Tab = 'overview';
   stores: StoreResponse[] = [];
   users: AdminUser[] = [];
