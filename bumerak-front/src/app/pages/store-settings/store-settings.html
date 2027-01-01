@@ -12,19 +12,49 @@
       @if (storeName()) {
         <form [formGroup]="form" (ngSubmit)="save()" (input)="saved.set(false)">
           <fieldset class="mb-4">
-            <legend class="h5">Datos del catálogo</legend>
+            <legend class="h5">Página pública de la tienda</legend>
+            @if (address()) {
+              <div class="p-3 mb-3 bg-light rounded">
+                <strong>Dirección de tu tienda</strong>
+                <a class="d-block text-break" [href]="address()" target="_blank" rel="noopener">{{ address() }}</a>
+                <small>Este enlace se mantiene aunque cambies el nombre. La tienda debe estar activa para abrirlo.</small>
+              </div>
+            }
             <div class="mb-3">
               <label for="store-name" class="form-label">Nombre de la tienda</label>
               <input id="store-name" class="form-control" formControlName="name" required maxlength="255" />
             </div>
             <div class="mb-3">
-              <label for="store-description" class="form-label">Descripción</label>
+              <label for="store-description" class="form-label">Descripción comercial</label>
               <textarea id="store-description" class="form-control" formControlName="description" rows="3" maxlength="1000"></textarea>
             </div>
-            <div class="mb-3">
-              <label for="store-image" class="form-label">URL de la imagen</label>
-              <input id="store-image" class="form-control" formControlName="imageUrl" maxlength="500" />
+            <div class="row g-3 mb-4">
+              @for (item of media; track item.field) {
+                <div class="col-md-6">
+                  <label [for]="item.field" class="form-label fw-bold">{{ item.label }}</label>
+                  @if (previews()[item.field] || form.controls[item.field].value; as src) {
+                    <img [src]="src" [alt]="item.label" class="d-block rounded border mb-2"
+                      style="object-fit:cover;height:112px" [style.width]="item.field === 'imageUrl' ? '112px' : '100%'" />
+                    <button class="btn btn-sm btn-outline-danger mb-2" type="button" [disabled]="saving()" (click)="remove(item.field)">Quitar {{ item.label }}</button>
+                  }
+                  <input #file [id]="item.field" type="file" class="form-control" accept="image/png,image/jpeg"
+                    [disabled]="saving()" (change)="pick(item.field, file)" />
+                  <div class="form-text">{{ item.hint }} JPG o PNG de hasta 5 MB.</div>
+                  <details class="mt-2"><summary>Usar enlace de imagen</summary>
+                    <input class="form-control" [attr.aria-label]="'URL de ' + item.label" [formControlName]="item.field"
+                      (input)="clearPreview(item.field)" placeholder="https://" maxlength="500" />
+                  </details>
+                </div>
+              }
             </div>
+            <h2 class="h5">Aparición en buscadores</h2>
+            <p class="form-text">Si dejas estos campos vacíos, usaremos el nombre de la tienda y la descripción comercial.</p>
+            <label for="seo-title" class="form-label">Título de la página</label>
+            <input id="seo-title" class="form-control mb-3" formControlName="seoTitle" maxlength="80"
+              [placeholder]="form.controls.name.value + ' | Bumerak'" />
+            <label for="seo-description" class="form-label">Descripción para buscadores</label>
+            <textarea id="seo-description" class="form-control mb-3" rows="3" maxlength="180" formControlName="seoDescription"
+              placeholder="Resume qué vendes y dónde atiendes a tus clientes."></textarea>
             <div class="mb-3">
               <label for="store-whatsapp" class="form-label">WhatsApp de contacto</label>
               <input id="store-whatsapp" type="tel" class="form-control" formControlName="whatsappNumber"

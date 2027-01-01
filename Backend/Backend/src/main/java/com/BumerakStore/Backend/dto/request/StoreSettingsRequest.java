@@ -14,8 +14,16 @@ public record StoreSettingsRequest(
         @Pattern(regexp = "(?:[+]51)?9[0-9]{8}|", message = "Ingresa un celular peruano de 9 dígitos para Yape")
         String yapeNumber,
         Boolean showBankToBuyer,
-        Boolean showYapeToBuyer
+        Boolean showYapeToBuyer,
+        @Size(max = 500) String coverUrl,
+        @Size(max = 80) String seoTitle,
+        @Size(max = 180) String seoDescription
 ) {
+    public StoreSettingsRequest(StoreRequest store, String bankName, String accountHolder, String accountNumber,
+                                String yapeNumber, Boolean bank, Boolean yape) {
+        this(store, bankName, accountHolder, accountNumber, yapeNumber, bank, yape, null, null, null);
+    }
+
     // Older clients omit these flags. Sharing payment details requires explicit consent.
     public StoreSettingsRequest {
         showBankToBuyer = Boolean.TRUE.equals(showBankToBuyer);

@@ -142,6 +142,9 @@ public class StoreService {
         }
         String yape = optionalValue(request.yapeNumber());
         applyStoreDetails(store, request.store());
+        if (request.coverUrl() != null) store.setCoverUrl(optionalValue(request.coverUrl()));
+        if (request.seoTitle() != null) store.setSeoTitle(optionalValue(request.seoTitle()));
+        if (request.seoDescription() != null) store.setSeoDescription(optionalValue(request.seoDescription()));
         store.setPayoutBankName(bank);
         store.setPayoutAccountHolder(holder);
         store.setPayoutAccountNumber(account);
@@ -149,6 +152,13 @@ public class StoreService {
         store.setShowBankToBuyer(request.showBankToBuyer() && bank != null);
         store.setShowYapeToBuyer(request.showYapeToBuyer() && yape != null);
         return settings(store);
+    }
+
+    @Transactional(readOnly = true)
+    public StoreResponse publicPage(String slug) {
+        Store store = storeRepository.findBySlugAndStatus(slug, StoreStatus.ACTIVE)
+                .orElseThrow(() -> new ResourceNotFoundException("Tienda no encontrada"));
+        return storeMapper.toResponse(store);
     }
 
     private Store ownedStore(Long id) {

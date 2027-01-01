@@ -6,6 +6,24 @@
     </button>
   </div>
 }
+@if (pageError) {
+  <section class="container py-5" role="alert">{{ pageError }} <a routerLink="/catalog">Ver catálogo</a></section>
+} @else if (isStore && !page) {
+  <p class="container py-5" role="status">Cargando tienda…</p>
+} @else {
+@if (page; as shop) {
+  <header class="shop-head">
+    <div class="shop-cover">
+      @if (shop.coverUrl) { <img [src]="shop.coverUrl" alt="" fetchpriority="high" /> }
+    </div>
+    <div class="shop-badge">
+      @if (shop.imageUrl) { <img [src]="shop.imageUrl" [alt]="'Logotipo de ' + shop.name" /> }
+      @else { {{ shop.name.slice(0,1).toUpperCase() }} }
+    </div>
+    <h1>{{ shop.name }}</h1>
+    @if (shop.description) { <p>{{ shop.description }}</p> }
+  </header>
+} @else {
 <!-- 2. BANNER HERO -->
 <section class="hero">
   <div class="hero-content">
@@ -58,12 +76,13 @@
   </div>
 </section>
 
+}
 <!-- 4. CATÁLOGO DE PRODUCTOS -->
 <section class="products-section" id="productos">
   <div class="section-header">
     <h2>
       <i class="bi bi-star-fill text-warning"></i>
-      {{ storeId ? storeName : 'Descubre nuestros productos' }}
+      {{ storeId ? 'Productos' : 'Descubre nuestros productos' }}
     </h2>
     @if (storeId && whatsappUrl) {
       <a [href]="whatsappUrl" target="_blank" rel="noopener noreferrer" class="btn btn-success">
@@ -87,7 +106,7 @@
         <div class="product-info">
           <h3>{{ product.name }}</h3>
           <p class="desc">{{ product.description }}</p>
-          <a [routerLink]="['/store', product.storeId]" class="store-link">Ver tienda</a>
+          <a [routerLink]="storeLink(product.storeId)" class="store-link">Ver tienda</a>
           @if (productWhatsappUrl(product); as contactUrl) {
             <a [href]="contactUrl" target="_blank" rel="noopener noreferrer" class="whatsapp-contact"
               [attr.aria-label]="'Pedir presupuesto por WhatsApp para ' + product.name">
@@ -126,3 +145,5 @@
     >Explorar catálogo <i class="bi bi-arrow-right"></i
   ></a>
 </section>
+
+}

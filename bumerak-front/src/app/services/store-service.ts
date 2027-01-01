@@ -9,6 +9,10 @@ export interface Store {
   name: string;
   description: string | null;
   imageUrl: string | null;
+  slug?: string;
+  coverUrl?: string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
   ownerId: number;
   status: string;
   countryCode: string;
@@ -18,6 +22,9 @@ export interface Store {
 
 export interface StoreSettings {
   store: Store;
+  coverUrl?: string;
+  seoTitle?: string;
+  seoDescription?: string;
   contactEmail: string | null;
   bankName: string | null;
   accountHolder: string | null;
@@ -38,7 +45,16 @@ export class StoreService {
   private apiUrl = `${apiBase}/stores`;
   private http = inject(HttpClient);
 
-  // ESTE ES EL MÉTODO QUE FALTABA
+  publicPage(slug: string): Observable<Store> {
+    return this.http.get<Store>(`${this.apiUrl}/public/${encodeURIComponent(slug)}`);
+  }
+
+  uploadImage(id: number, file: File) {
+    const data = new FormData();
+    data.append('file', file);
+    return this.http.post<{url: string}>(`${this.apiUrl}/${id}/settings/image`, data);
+  }
+
   getStoreById(id: number): Observable<Store> {
     return this.http.get<Store>(`${this.apiUrl}/${id}`);
   }

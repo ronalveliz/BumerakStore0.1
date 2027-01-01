@@ -22,6 +22,7 @@ export const routes: Routes = [
 
   // PÚBLICAS
   { path: 'catalog', component: CatalogComponent },
+  { path: 'tienda/:slug', component: CatalogComponent },
   { path: 'store/:id', component: CatalogComponent }, // Catálogo filtrado por tienda
   { path: 'login', component: LoginComponent },
   { path: 'register', component: RegisterComponent },

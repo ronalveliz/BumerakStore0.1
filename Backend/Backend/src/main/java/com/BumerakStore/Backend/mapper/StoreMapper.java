@@ -25,7 +25,8 @@ public class StoreMapper {
                 store.getStatus() != null ? store.getStatus().name() : null,
                 store.getCountryCode(),
                 store.getCurrencyCode(),
-                store.getWhatsappNumber()
+                store.getWhatsappNumber(), store.getSlug(), store.getCoverUrl(),
+                store.getSeoTitle(), store.getSeoDescription()
         );
     }
 }

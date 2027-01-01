@@ -9,6 +9,8 @@ import java.util.List;
 
 @Repository
 public interface StoreRepository extends JpaRepository<Store, Long> {
+    java.util.Optional<Store> findBySlugAndStatus(String slug, StoreStatus status);
+
     // Para que un dueño vea sus propias tiendas
     List<Store> findByOwnerId(Long ownerId);
 

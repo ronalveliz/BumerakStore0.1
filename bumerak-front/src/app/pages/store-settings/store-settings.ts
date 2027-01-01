@@ -16,6 +16,47 @@ export class StoreSettingsComponent implements OnInit {
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly storeId = Number(this.route.snapshot.paramMap.get('id'));
 
+  readonly address = signal('');
+  readonly media = [
+    { field: 'imageUrl', label: 'Logotipo', hint: 'Formato cuadrado, por ejemplo 600 × 600 px.' },
+    { field: 'coverUrl', label: 'Portada', hint: 'Formato horizontal, por ejemplo 1600 × 500 px. Centra lo importante.' }
+  ] as const;
+  readonly previews = signal({ imageUrl: '', coverUrl: '' });
+  private pending: Partial<Record<'imageUrl' | 'coverUrl', File>> = {};
+
+  pick(field: 'imageUrl' | 'coverUrl', input: HTMLInputElement) {
+    const file = input.files?.[0];
+    if (!file) return;
+    input.value = '';
+    this.error.set('');
+    if (!['image/jpeg','image/png'].includes(file.type) || file.size > 5242880) {
+      this.error.set('Selecciona una imagen JPG o PNG de hasta 5 MB.');
+      return;
+    }
+    this.clearPreview(field);
+    this.pending[field] = file;
+    this.previews.update(p => ({...p, [field]: URL.createObjectURL(file)}));
+    this.saved.set(false);
+  }
+
+  clearPreview(field: 'imageUrl' | 'coverUrl') {
+    const url = this.previews()[field];
+    if (url) URL.revokeObjectURL(url);
+    delete this.pending[field];
+    this.previews.update(p => ({...p, [field]: ''}));
+  }
+
+  remove(field: 'imageUrl' | 'coverUrl') {
+    this.clearPreview(field);
+    this.form.controls[field].setValue('');
+    this.saved.set(false);
+  }
+
+  ngOnDestroy() {
+    this.clearPreview('imageUrl');
+    this.clearPreview('coverUrl');
+  }
+
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly storeName = signal<string | null>(null);
@@ -31,6 +72,9 @@ export class StoreSettingsComponent implements OnInit {
     name: ['', [Validators.required, Validators.pattern(/.*\S.*/), Validators.maxLength(255)]],
     description: ['', Validators.maxLength(1000)],
     imageUrl: ['', Validators.maxLength(500)],
+    coverUrl: ['', Validators.maxLength(500)],
+    seoTitle: ['', Validators.maxLength(80)],
+    seoDescription: ['', Validators.maxLength(180)],
     whatsappNumber: ['', Validators.pattern(/^\+?[1-9][0-9]{7,14}$/)],
     contactEmail: ['', [Validators.email, Validators.maxLength(254)]],
     bankName: ['', Validators.maxLength(100)],
@@ -56,7 +100,7 @@ export class StoreSettingsComponent implements OnInit {
     if (this.saving() || this.gmailBusy() || this.form.invalid || !this.storeName()) return;
     this.saved.set(false);
     this.error.set('');
-    const { name, description, imageUrl, whatsappNumber, contactEmail, bankName, accountHolder, accountNumber, yapeNumber, showBankToBuyer, showYapeToBuyer } =
+    const { name, description, seoTitle, seoDescription, whatsappNumber, contactEmail, bankName, accountHolder, accountNumber, yapeNumber, showBankToBuyer, showYapeToBuyer } =
       this.form.getRawValue();
     const bank = [bankName.trim(), accountHolder.trim(), accountNumber];
     if (bank.some(Boolean) && !bank.every(Boolean)) {
@@ -66,8 +110,17 @@ export class StoreSettingsComponent implements OnInit {
     this.saving.set(true);
     this.form.disable();
     try {
+      for (const {field} of this.media) {
+        const file = this.pending[field];
+        if (!file) continue;
+        const {url} = await firstValueFrom(this.stores.uploadImage(this.storeId, file));
+        this.form.controls[field].setValue(url);
+        this.clearPreview(field);
+      }
+      const {imageUrl, coverUrl} = this.form.getRawValue();
       const response = await firstValueFrom(this.stores.updateSettings(this.storeId, {
         store: { name: name.trim(), description: description.trim(), imageUrl: imageUrl.trim(), whatsappNumber, contactEmail },
+        coverUrl: coverUrl.trim(), seoTitle: seoTitle.trim(), seoDescription: seoDescription.trim(),
         bankName: bank[0],
         accountHolder: bank[1],
         accountNumber,
@@ -87,11 +140,15 @@ export class StoreSettingsComponent implements OnInit {
 
   private load(settings: StoreSettings): void {
     this.storeName.set(settings.store.name);
+    this.address.set(settings.store.slug ? location.origin + '/tienda/' + settings.store.slug : '');
     this.savedContactEmail.set(settings.contactEmail ?? '');
     this.form.reset({
       name: settings.store.name,
       description: settings.store.description ?? '',
       imageUrl: settings.store.imageUrl ?? '',
+      coverUrl: settings.store.coverUrl ?? '',
+      seoTitle: settings.store.seoTitle ?? '',
+      seoDescription: settings.store.seoDescription ?? '',
       whatsappNumber: settings.store.whatsappNumber ?? '',
       contactEmail: settings.contactEmail ?? '',
       bankName: settings.bankName ?? '',

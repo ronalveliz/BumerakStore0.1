@@ -89,7 +89,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/stores/*/approve").hasRole("ADMIN")
 
                         // El comodín de tienda (va al final para no comerse a las anteriores)
-                        .requestMatchers(HttpMethod.GET, "/api/stores/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/stores/*", "/api/stores/public/*").permitAll()
 
                         // El resto de rutas
                         .requestMatchers("/api/stores/**").authenticated()

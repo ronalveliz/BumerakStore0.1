@@ -34,6 +34,17 @@ public class Store {
 
     private String imageUrl;
 
+    @org.hibernate.annotations.Generated(event = org.hibernate.generator.EventType.INSERT)
+    @Column(length = 100, insertable = false, updatable = false)
+    private String slug;
+
+    @Column(length = 500)
+    private String coverUrl;
+    @Column(length = 80)
+    private String seoTitle;
+    @Column(length = 180)
+    private String seoDescription;
+
     @Column(nullable = false, length = 2)
     @JdbcTypeCode(SqlTypes.CHAR)
     private String countryCode;

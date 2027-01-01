@@ -96,7 +96,7 @@
               <a [routerLink]="['/store', store.id, 'sales']" class="btn-outline sm">Historial de ventas</a>
               <a [routerLink]="['/store', store.id, 'settings']" class="btn-outline sm">Editar tienda y cobros</a>
               <a routerLink="/whatsapp" [queryParams]="{ store: store.id }" class="btn-outline sm">Bandeja de WhatsApp</a>
-              <a [routerLink]="['/store', store.id]" class="btn-outline sm">Ver Catálogo</a>
+              <a [routerLink]="store.slug ? ['/tienda', store.slug] : ['/store', store.id]" class="btn-outline sm">Ver Catálogo</a>
               <a [routerLink]="['/store', store.id, 'employees']" class="btn-dark sm"
                 >Gestionar Empleados</a
               >

@@ -1,6 +1,8 @@
+import { Meta, Title } from '@angular/platform-browser';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { StorePricePipe } from '../../store-price.pipe';
-import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Component, OnInit, ChangeDetectorRef, DestroyRef, inject } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgOptimizedImage } from '@angular/common';
 import { ProductService, Product } from '../../services/product';
 
@@ -16,7 +18,29 @@ import { Store, StoreService } from '../../services/store-service';
   styleUrl: './catalog.css',
 })
 export class CatalogComponent implements OnInit {
-  // Inyecciones
+  private readonly router = inject(Router);
+  private readonly title = inject(Title);
+  private readonly meta = inject(Meta);
+  private readonly destroyRef = inject(DestroyRef);
+  private generation = 0;
+  private readonly previousTitle = this.title.getTitle();
+  private readonly previousDescription = this.meta.getTag('name="description"')?.content;
+  page: Store | null = null;
+  isStore = false;
+  pageError = '';
+
+  ngOnDestroy() {
+    this.generation++;
+    this.title.setTitle(this.previousTitle);
+    if (this.previousDescription === undefined) this.meta.removeTag('name="description"');
+    else this.meta.updateTag({name:'description', content:this.previousDescription});
+  }
+
+  storeLink(id: number) {
+    const slug = this.contactStores.get(id)?.slug;
+    return slug ? ['/tienda', slug] : ['/store', id];
+  }
+
   private route = inject(ActivatedRoute);
   private productService = inject(ProductService);
   private storeService = inject(StoreService);
@@ -69,41 +93,58 @@ export class CatalogComponent implements OnInit {
   isUserMenuOpen: boolean = false; // <-- IMPORTANTE: La variable del menú
 
   ngOnInit(): void {
-    this.route.queryParamMap.subscribe((params) => {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       this.search = params.get('q') || '';
       this.cdr.markForCheck();
     });
-    this.route.params.subscribe((params) => {
+    this.route.params.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const current = ++this.generation;
       this.whatsappUrl = null;
-      if (params['id']) {
-        this.storeId = Number(params['id']);
-        this.loadStoreData(this.storeId);
-      } else {
-        this.storeId = null;
-        this.storeName = 'Catálogo General';
-        this.loadAllProducts();
-      }
-    });
-  }
-
-  loadStoreData(id: number) {
-    this.storeService.getStoreById(id).subscribe({
-      next: (store) => {
-        if (this.storeId !== id) return;
-        this.storeName = store.name;
-        this.contactStores.set(id, store);
-        this.whatsappUrl = this.contactUrl(store,
-          `Hola, quisiera pedir un presupuesto a ${store.name}. He visto vuestra tienda en Bumerak.`);
-        this.cdr.detectChanges();
-      },
-    });
-
-    this.productService.getProductsByStore(id).subscribe({
-      next: (data: Product[]) => {
-        this.products = data;
-        this.loadProductContacts(data);
-        this.cdr.detectChanges();
-      },
+      this.page = null;
+      this.pageError = '';
+      this.products = [];
+      this.storeId = null;
+      this.isStore = !!(params['id'] || params['slug']);
+      this.title.setTitle(this.isStore ? 'Tienda | Bumerak' : 'Catálogo | Bumerak');
+      this.meta.updateTag({name:'description', content:'Descubre las tiendas y productos de Bumerak.'});
+      if (!this.isStore) { this.loadAllProducts(); return; }
+      const fail = () => {
+        if (current !== this.generation) return;
+        this.pageError = 'No se pudo abrir esta tienda. Comprueba el enlace o vuelve al catálogo.';
+        this.title.setTitle('Tienda no disponible | Bumerak');
+        this.cdr.markForCheck();
+      };
+      const request = params['slug'] ? this.storeService.publicPage(params['slug'])
+        : this.storeService.getStoreById(Number(params['id']));
+      request.subscribe({
+        error: fail,
+        next: store => {
+          if (current !== this.generation) return;
+          if (store.status !== 'ACTIVE') { fail(); return; }
+          if (params['id'] && store.slug) {
+            void this.router.navigate(['/tienda', store.slug], {replaceUrl:true, queryParamsHandling:'preserve', preserveFragment:true});
+            return;
+          }
+          this.page = store;
+          this.storeId = store.id;
+          this.storeName = store.name;
+          this.contactStores.set(store.id, store);
+          this.title.setTitle(store.seoTitle?.trim() || store.name + ' | Bumerak');
+          this.meta.updateTag({name:'description', content:store.seoDescription?.trim()
+            || store.description?.trim().slice(0,180) || 'Explora el catálogo de ' + store.name + ' en Bumerak.'});
+          this.whatsappUrl = this.contactUrl(store,
+            `Hola, quisiera pedir un presupuesto a ${store.name}. He visto vuestra tienda en Bumerak.`);
+          this.cdr.markForCheck();
+          this.productService.getProductsByStore(store.id).subscribe({
+            next: data => {
+              if (current !== this.generation) return;
+              this.products = data.filter(product => product.disponible);
+              this.cdr.markForCheck();
+            },
+            error: fail
+          });
+        }
+      });
     });
   }
 
