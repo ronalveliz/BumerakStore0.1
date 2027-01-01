@@ -1,3 +1,4 @@
+import { Storefront } from '../../services/storefront';
 import { Meta, Title } from '@angular/platform-browser';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { StorePricePipe } from '../../store-price.pipe';
@@ -15,7 +16,7 @@ import { Store, StoreService } from '../../services/store-service';
   standalone: true,
   imports: [RouterLink, NgOptimizedImage, StorePricePipe],
   templateUrl: './catalog.html',
-  styleUrl: './catalog.css',
+  styleUrls: ['./catalog.css', './storefront.css'],
 })
 export class CatalogComponent implements OnInit {
   private readonly router = inject(Router);
@@ -25,12 +26,15 @@ export class CatalogComponent implements OnInit {
   private generation = 0;
   private readonly previousTitle = this.title.getTitle();
   private readonly previousDescription = this.meta.getTag('name="description"')?.content;
-  page: Store | null = null;
+  readonly storefront = inject(Storefront);
+  get page() { return this.storefront.current(); }
+  coverFailed = false;
   isStore = false;
   pageError = '';
 
   ngOnDestroy() {
     this.generation++;
+    this.storefront.current.set(null);
     this.title.setTitle(this.previousTitle);
     if (this.previousDescription === undefined) this.meta.removeTag('name="description"');
     else this.meta.updateTag({name:'description', content:this.previousDescription});
@@ -100,7 +104,8 @@ export class CatalogComponent implements OnInit {
     this.route.params.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       const current = ++this.generation;
       this.whatsappUrl = null;
-      this.page = null;
+      this.storefront.current.set(null);
+      this.coverFailed = false;
       this.pageError = '';
       this.products = [];
       this.storeId = null;
@@ -125,7 +130,7 @@ export class CatalogComponent implements OnInit {
             void this.router.navigate(['/tienda', store.slug], {replaceUrl:true, queryParamsHandling:'preserve', preserveFragment:true});
             return;
           }
-          this.page = store;
+          this.storefront.current.set(store);
           this.storeId = store.id;
           this.storeName = store.name;
           this.contactStores.set(store.id, store);

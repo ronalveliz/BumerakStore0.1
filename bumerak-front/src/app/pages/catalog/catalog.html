@@ -13,15 +13,23 @@
 } @else {
 @if (page; as shop) {
   <header class="shop-head">
-    <div class="shop-cover">
-      @if (shop.coverUrl) { <img [src]="shop.coverUrl" alt="" fetchpriority="high" /> }
+    @if (shop.coverUrl && !coverFailed) {
+      <img class="shop-cover" [src]="shop.coverUrl" alt="" fetchpriority="high" (error)="coverFailed = true" />
+    }
+    <div class="shop-intro">
+      <div class="shop-badge">
+        @if (shop.imageUrl; as logo) {
+          <img [src]="logo" alt="" (error)="storefront.hideBrokenLogo(logo)" />
+        } @else { {{ shop.name.slice(0,1).toUpperCase() }} }
+      </div>
+      <div>
+        <h1>{{ shop.name }}</h1>
+        @if (shop.description) { <p>{{ shop.description }}</p> }
+        <a class="btn-hero" [routerLink]="[]" fragment="productos" queryParamsHandling="preserve">
+          Explorar productos <i class="bi bi-arrow-down"></i>
+        </a>
+      </div>
     </div>
-    <div class="shop-badge">
-      @if (shop.imageUrl) { <img [src]="shop.imageUrl" [alt]="'Logotipo de ' + shop.name" /> }
-      @else { {{ shop.name.slice(0,1).toUpperCase() }} }
-    </div>
-    <h1>{{ shop.name }}</h1>
-    @if (shop.description) { <p>{{ shop.description }}</p> }
   </header>
 } @else {
 <!-- 2. BANNER HERO -->
@@ -81,15 +89,25 @@
 <section class="products-section" id="productos">
   <div class="section-header">
     <h2>
-      <i class="bi bi-star-fill text-warning"></i>
-      {{ storeId ? 'Productos' : 'Descubre nuestros productos' }}
+      @if (page; as shop) {
+        @if (shop.imageUrl; as logo) {
+          <img class="section-logo" [src]="logo" alt="" (error)="storefront.hideBrokenLogo(logo)" />
+        } @else { <i class="bi bi-shop"></i> }
+        Catálogo de {{ shop.name }}
+      } @else {
+        <i class="bi bi-star-fill text-warning"></i> Descubre nuestros productos
+      }
     </h2>
     @if (storeId && whatsappUrl) {
       <a [href]="whatsappUrl" target="_blank" rel="noopener noreferrer" class="btn btn-success">
         <i class="bi bi-whatsapp" aria-hidden="true"></i> Pedir presupuesto por WhatsApp
       </a>
     }
-    <a routerLink="/catalog" class="btn-view-all">Ver todo <i class="bi bi-arrow-right"></i></a>
+    @if (page && search) {
+      <a [routerLink]="storefront.home()" fragment="productos" class="btn-view-all">Quitar filtro</a>
+    } @else if (!page) {
+      <a routerLink="/catalog" class="btn-view-all">Ver todo <i class="bi bi-arrow-right"></i></a>
+    }
   </div>
 
   <div class="products-grid">
@@ -106,7 +124,9 @@
         <div class="product-info">
           <h3>{{ product.name }}</h3>
           <p class="desc">{{ product.description }}</p>
-          <a [routerLink]="storeLink(product.storeId)" class="store-link">Ver tienda</a>
+          @if (!page) {
+            <a [routerLink]="storeLink(product.storeId)" class="store-link">Ver tienda</a>
+          }
           @if (productWhatsappUrl(product); as contactUrl) {
             <a [href]="contactUrl" target="_blank" rel="noopener noreferrer" class="whatsapp-contact"
               [attr.aria-label]="'Pedir presupuesto por WhatsApp para ' + product.name">
@@ -135,6 +155,7 @@
   </div>
 </section>
 
+@if (!page) {
 <section class="about-banner" id="sobre-bumerak">
   <i class="bi bi-bag-heart"></i>
   <div>
@@ -146,4 +167,5 @@
   ></a>
 </section>
 
+}
 }

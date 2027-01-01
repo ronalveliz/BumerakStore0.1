@@ -1,9 +1,20 @@
 ﻿<a class="skip-link" href="#main-content">Saltar al contenido</a>
 <header class="market-header">
   <div class="market-top">
-    <a class="market-brand" routerLink="/catalog" aria-label="Bumerak, inicio"
-      ><span class="market-brand-icon"><i class="bi bi-bag-check-fill"></i></span>Bumerak</a
-    >
+    @if (storefront.current(); as shop) {
+      <a class="market-brand shop-brand" [routerLink]="storefront.home()" [attr.aria-label]="shop.name + ', inicio'">
+        @if (shop.imageUrl; as logo) {
+          <img [src]="logo" alt="" width="50" height="50" (error)="storefront.hideBrokenLogo(logo)" />
+        } @else {
+          <span class="shop-initial" aria-hidden="true">{{ shop.name.slice(0,1).toUpperCase() }}</span>
+        }
+        <span class="shop-name">{{ shop.name }}</span>
+      </a>
+    } @else {
+      <a class="market-brand" routerLink="/catalog" aria-label="Bumerak, inicio">
+        <span class="market-brand-icon"><i class="bi bi-bag-check-fill"></i></span>Bumerak
+      </a>
+    }
     <form class="market-search" (ngSubmit)="searchProducts()" role="search">
       <button type="submit" aria-label="Buscar productos"><i class="bi bi-search"></i></button
       ><input
@@ -11,7 +22,7 @@
         name="search"
         [(ngModel)]="search"
         aria-label="Buscar productos"
-        placeholder="Buscar productos…"
+        [placeholder]="storefront.current() ? 'Buscar en ' + storefront.current()?.name + '…' : 'Buscar productos…'"
       />
     </form>
     <div class="market-actions">
@@ -56,10 +67,10 @@
   </div>
   <nav class="market-nav" aria-label="Navegación principal">
     <div>
-      <a routerLink="/catalog" routerLinkActive="current"
+      <a [routerLink]="storefront.home()" routerLinkActive="current"
         ><i class="bi bi-house-door-fill"></i> Inicio</a
       >
-      <a routerLink="/catalog" fragment="productos"><i class="bi bi-grid-fill"></i> Catálogo</a>
+      <a [routerLink]="storefront.home()" fragment="productos"><i class="bi bi-grid-fill"></i> Catálogo</a>
       @if (auth.isLoggedIn()) {
         <a routerLink="/profile" routerLinkActive="current"
           ><i class="bi bi-person-circle"></i> Mi espacio</a
@@ -76,9 +87,11 @@
           ><i class="bi bi-shop"></i> Vender en Bumerak</a
         >
       }
-      <a routerLink="/catalog" fragment="sobre-bumerak"
-        ><i class="bi bi-info-circle-fill"></i> Sobre Bumerak</a
-      >
+      @if (storefront.current()) {
+        <a routerLink="/catalog"><i class="bi bi-shop"></i> Todas las tiendas</a>
+      } @else {
+        <a routerLink="/catalog" fragment="sobre-bumerak"><i class="bi bi-info-circle-fill"></i> Sobre Bumerak</a>
+      }
     </div>
   </nav>
 </header>

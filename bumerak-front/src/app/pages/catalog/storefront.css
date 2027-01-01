@@ -1,0 +1,28 @@
+.shop-head {
+  width: min(94%, 1370px);
+  margin: 24px auto 32px;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  color: var(--brand-navy);
+  background: linear-gradient(118deg, #fff, #edf5ff 65%, #fff5e8);
+}
+.shop-cover { display: block; width: 100%; aspect-ratio: 16 / 5; object-fit: cover; }
+.shop-intro { display: flex; align-items: center; gap: 26px; padding: 32px 4%; }
+.shop-intro > div:last-child { min-width: 0; overflow-wrap: anywhere; }
+.shop-badge {
+  flex: none; display: grid; place-items: center; width: 124px; height: 124px;
+  background: white; border-radius: 24px; box-shadow: 0 4px 20px #10355212;
+  font-size: 46px; font-weight: 800; color: var(--brand-blue);
+}
+.shop-badge img { width: 124px; height: 124px; border-radius: inherit; object-fit: contain; }
+.shop-head h1 { font-size: clamp(28px, 4vw, 50px); font-weight: 800; margin: 0; }
+.shop-head p { margin: 10px 0 0; max-width: 75ch; white-space: pre-line; line-height: 1.6; }
+.shop-head .btn-hero { margin-top: 16px; }
+.section-header { flex-wrap: wrap; overflow-wrap: anywhere; }
+.section-logo { width: 44px; height: 44px; object-fit: contain; border-radius: 10px; margin-right: 8px; vertical-align: middle; }
+@media (max-width: 600px) {
+  .shop-intro { flex-direction: column; align-items: flex-start; gap: 12px; padding: 20px; }
+  .shop-badge, .shop-badge img { width: 78px; height: 78px; border-radius: 16px; }
+  .shop-cover + .shop-intro .shop-badge { margin-top: -50px; border: 3px solid white; overflow: hidden; }
+}

@@ -3,6 +3,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
+import { Storefront } from './services/storefront';
 import { Auth } from './services/auth';
 import { CartService } from './services/cart';
 
@@ -13,6 +14,7 @@ import { CartService } from './services/cart';
   templateUrl: './app.html',
 })
 export class App {
+  readonly storefront = inject(Storefront);
   readonly auth = inject(Auth);
   readonly cart = inject(CartService);
   readonly router = inject(Router);
@@ -35,6 +37,6 @@ export class App {
       });
   }
   searchProducts() {
-    this.router.navigate(['/catalog'], { queryParams: { q: this.search.trim() || null } });
+    this.router.navigate(this.storefront.home(), { fragment: this.storefront.current() ? 'productos' : undefined, queryParams: { q: this.search.trim() || null } });
   }
 }

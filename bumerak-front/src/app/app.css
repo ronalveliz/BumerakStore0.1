@@ -268,3 +268,17 @@
     gap: 12px;
   }
 }
+
+.shop-brand { min-width: 0; max-width: 34%; font-size: clamp(20px, 2vw, 29px); letter-spacing: -.5px; }
+.shop-brand img, .shop-initial { flex: none; object-fit: contain; border-radius: 12px; }
+.shop-initial { display: grid; place-items: center; width: 48px; height: 48px; background: #eaf3ff; color: var(--brand-blue); }
+.shop-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@media (max-width: 850px) {
+  .shop-brand { max-width: calc(100% - 232px); gap: 8px; }
+  .shop-brand img, .shop-initial { width: 40px; height: 40px; }
+}
+@media (max-width: 540px) {
+  .market-top:has(.shop-brand) .account-trigger span,
+  .market-top:has(.shop-brand) .market-cart > span:last-child { display: none; }
+  .shop-brand { max-width: calc(100% - 120px); }
+}
