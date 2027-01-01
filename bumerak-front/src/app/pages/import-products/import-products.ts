@@ -6,6 +6,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import * as XLSX from 'xlsx';
 
+import { firstValueFrom } from 'rxjs';
+import { matchPhoto, readPhotos, type Photo } from './import-products-photos';
 import { columns, parseProducts } from './import-products-sheet';
 
 @Component({
@@ -24,6 +26,84 @@ export class ImportProductsComponent implements OnInit {
   previewData: ReturnType<typeof parseProducts> = [];
   fileError = '';
   reading = false;
+  photos: (Photo & {url:string})[] = [];
+  choices: string[] = [];
+  completed = 0;
+  zipError = '';
+  uploadError = '';
+
+  get matched() {
+    return this.choices.filter(Boolean).length;
+  }
+
+  photoUrl(name: string) {
+    return this.photos.find(p => p.name === name)?.url;
+  }
+
+  clearPhotos() {
+    for (const p of this.photos) URL.revokeObjectURL(p.url);
+    this.photos = [];
+    this.choices = [];
+    this.zipError = '';
+    this.uploadError = '';
+  }
+
+  private destroyed = false;
+
+  ngOnDestroy() {
+    this.destroyed = true;
+    this.clearPhotos();
+  }
+
+  async onZip(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file || this.reading || this.isProcessing || this.completed) return;
+    this.clearPhotos();
+    this.reading = true;
+    try {
+      const photos = await readPhotos(file);
+      if (this.destroyed) return;
+      this.photos = photos.map(p => ({...p, url: URL.createObjectURL(p.file)}));
+      this.choices = this.previewData.map(row => row.imageUrl ? '' : matchPhoto(row.name, photos)?.name ?? '');
+    } catch (e) {
+      this.zipError = e instanceof Error ? e.message : 'No se pudo leer el ZIP.';
+      input.value = '';
+    } finally {
+      this.reading = false;
+      if (!this.destroyed) this.cdr.detectChanges();
+    }
+  }
+
+  private async uploadRows(storeId: number, headers: {Authorization:string}) {
+    this.uploadError = '';
+    try {
+      while (this.completed < this.previewData.length) {
+        const row = this.previewData[this.completed];
+        const photo = this.photos.find(p => p.name === this.choices[this.completed]);
+        const form = new FormData();
+        form.append('name', row.name);
+        form.append('description', row.description);
+        form.append('precio', String(row.precio));
+        form.append('stock', String(row.stock));
+        form.append('storeId', String(storeId));
+        if (photo) form.append('file', photo.file);
+        else if (row.imageUrl) form.append('imageUrl', row.imageUrl);
+        await firstValueFrom(this.http.post(`${apiBase}/products/upload`, form, {headers}));
+        if (this.destroyed) return;
+        this.completed++;
+        if (!this.destroyed) this.cdr.detectChanges();
+      }
+      alert('Se importaron ' + this.completed + ' productos.');
+      this.router.navigate(['/profile']);
+    } catch (e: any) {
+      this.uploadError = 'Se detuvo en ' + this.previewData[this.completed]?.name + '. ' +
+        (e.error?.message || 'Revisa la conexión y comprueba si el producto ya se guardó antes de reintentar.');
+    } finally {
+      this.isProcessing = false;
+      if (!this.destroyed) this.cdr.detectChanges();
+    }
+  }
   
   // NUEVO: Lista de tiendas y tienda seleccionada
   stores: any[] = [];
@@ -38,7 +118,7 @@ export class ImportProductsComponent implements OnInit {
     this.http.get<any[]>(`${apiBase}/admin/stores`).subscribe({
       next: (data) => {
         this.stores = data;
-        this.cdr.detectChanges();
+        if (!this.destroyed) this.cdr.detectChanges();
       },
       error: (err) => console.error('Error cargando tiendas', err)
     });
@@ -56,7 +136,8 @@ export class ImportProductsComponent implements OnInit {
       ['Descripción', 'Opcional. Hasta 1000 caracteres. Incluye tallas y código si corresponde.'],
       ['Precio', 'Número positivo sin símbolo de moneda. Se usa la moneda de la tienda.'],
       ['Stock', 'Cantidad entera desde cero.'],
-      ['Imagen URL', 'Opcional. Usa una URL pública HTTPS. Las fotos incrustadas no se importan.'],
+      ['Imagen URL', 'Opcional. Usa una URL pública HTTPS o deja la celda vacía para usar el ZIP.'],
+      ['ZIP', 'Nombra la foto como el producto. Ejemplo: Anillo Luna.jpg. Puedes cambiarla en la vista previa.'],
       [], columns, ['Anillo Luna', 'Talla 7', 39.9, 4, '']
     ]);
     guide['!cols'] = [22, 90, 14, 12, 35].map(wch => ({wch}));
@@ -67,7 +148,8 @@ export class ImportProductsComponent implements OnInit {
   async onFileChange(event: Event) {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
-    if (!file || this.reading || this.isProcessing) return;
+    if (!file || this.reading || this.isProcessing || this.completed) return;
+    this.clearPhotos();
     this.previewData = [];
     this.fileError = '';
     this.reading = true;
@@ -81,12 +163,12 @@ export class ImportProductsComponent implements OnInit {
       input.value = '';
     } finally {
       this.reading = false;
-      this.cdr.detectChanges();
+      if (!this.destroyed) this.cdr.detectChanges();
     }
   }
 
   importProducts() {
-    if (this.isProcessing || this.reading) return;
+    if (this.isProcessing || this.reading || this.zipError) return;
     // Validamos que haya tienda seleccionada y productos cargados
     if (this.previewData.length === 0 || !this.selectedStoreId) {
       alert('Por favor, selecciona una tienda y carga un archivo válido.');
@@ -96,6 +178,10 @@ export class ImportProductsComponent implements OnInit {
     this.isProcessing = true;
     const token = localStorage.getItem('token');
     
+    if (this.photos.length) {
+      void this.uploadRows(this.selectedStoreId, {Authorization: `Bearer ${token}`});
+      return;
+    }
     // Asignamos el storeId seleccionado a TODOS los productos
     const bulkData = this.previewData.map(prod => ({
       name: prod.name,

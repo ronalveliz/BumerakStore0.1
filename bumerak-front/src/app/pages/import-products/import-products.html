@@ -9,11 +9,11 @@
           <i class="bi bi-download me-2" aria-hidden="true"></i>Descargar plantilla Excel
         </button>
         <p class="mt-2 mb-0">Rellena la primera hoja con un producto por fila. Consulta la hoja Guía para ver un ejemplo.
-          Las fotos se importan mediante enlaces, no como imágenes incrustadas.</p>
+          Usa enlaces o adjunta un ZIP con las fotos.</p>
       </div>
       <div class="mb-4 p-3 bg-light border rounded">
         <label class="form-label fw-bold">1. Selecciona la tienda de destino</label>
-        <select class="form-select" [(ngModel)]="selectedStoreId" [disabled]="isProcessing">
+        <select class="form-select" [(ngModel)]="selectedStoreId" [disabled]="isProcessing || completed > 0">
           <option [ngValue]="null" disabled>Elige una tienda</option>
           @for (store of stores; track store.id) {
             <option [ngValue]="store.id">
@@ -30,7 +30,7 @@
         <label class="form-label fw-bold">2. Selecciona el archivo Excel (.xlsx)</label>
         <input
           type="file"
-          [disabled]="reading || isProcessing"
+          [disabled]="reading || isProcessing || completed > 0"
           class="form-control"
           (change)="onFileChange($event)"
           accept=".xlsx, .xls"
@@ -38,8 +38,24 @@
       </div>
 
       @if (fileError) { <div role="alert" class="alert alert-danger">{{ fileError }}</div> }
-      @if (reading) { <p role="status">Leyendo Excel…</p> }
+      @if (reading) { <p role="status">Leyendo archivo…</p> }
       @if (previewData.length > 0) {
+        <div class="mb-3">
+          <label for="zip" class="form-label fw-bold">3. Añade fotos en ZIP (opcional)</label>
+          <input #zip id="zip" class="form-control" type="file" accept=".zip" (change)="onZip($event)"
+            [disabled]="reading || isProcessing || completed > 0" />
+          <small>JPG o PNG con el nombre del producto, o un ZIP con Indice.txt como el de Lizzy Store.
+            Hasta 5 MB por foto y 50 MB en total.</small>
+          @if (zipError || photos.length) {
+            <button type="button" class="btn btn-link" (click)="clearPhotos(); zip.value = ''"
+              [disabled]="isProcessing || completed > 0">Quitar ZIP</button>
+          }
+          @if (zipError) { <p role="alert" class="alert alert-danger">{{ zipError }}</p> }
+          @if (photos.length) {
+            <p class="alert alert-info mt-2">{{ photos.length }} fotos disponibles. {{ matched }} de {{ previewData.length }} productos con foto del ZIP.
+              Revisa las páginas compartidas. Puedes cambiar la foto de cada fila.</p>
+          }
+        </div>
         <h5 class="mt-4">Previsualización ({{ previewData.length }} productos):</h5>
         <div class="table-responsive">
           <table class="table table-striped table-bordered">
@@ -55,23 +71,43 @@
                 <tr>
                   <td>{{ prod.name }}</td>
 <td>{{ prod.precio }} {{ currencyCode }}</td>
-                  <td>{{ prod.stock }}</td><td>{{ prod.imageUrl ? 'Con enlace' : 'Sin enlace' }}</td>
+                  <td>{{ prod.stock }}</td><td>
+                    @if (photos.length) {
+                      @if (photoUrl(choices[$index]); as url) {
+                        <a [href]="url" target="_blank" rel="noopener">
+                          <img [src]="url" [alt]="prod.name" width="82" height="112" style="object-fit:contain">
+                        </a>
+                      }
+                      <select class="form-select" [(ngModel)]="choices[$index]" [attr.aria-label]="'Foto de ' + prod.name"
+                        [disabled]="isProcessing || $index < completed">
+                        <option value="">{{ prod.imageUrl ? 'Usar enlace del Excel' : 'Sin imagen' }}</option>
+                        @for (photo of photos; track photo.name) {
+                          <option [value]="photo.name">{{ photo.name }}</option>
+                        }
+                      </select>
+                      @if ($index < completed) { <span class="text-success">Importado</span> }
+                    } @else { {{ prod.imageUrl ? 'Con enlace' : 'Sin enlace' }} }
+                  </td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
 
+        @if (uploadError) { <p role="alert" class="alert alert-danger">{{ uploadError }}</p> }
+        @if (photos.length && (completed || isProcessing)) {
+          <p role="status">Guardados {{ completed }} de {{ previewData.length }}. Mantén abierta esta página.</p>
+        }
         <p>Revisa las existencias antes de confirmar. Repetir la importación puede duplicar productos.</p>
         <button
           class="btn btn-success w-100 mt-3"
           (click)="importProducts()"
-          [disabled]="isProcessing || !selectedStoreId"
+          [disabled]="isProcessing || reading || !!zipError || !selectedStoreId || completed === previewData.length"
         >
           @if (isProcessing) {
             <span class="spinner-border spinner-border-sm me-2"></span> Importando...
           } @else {
-            Confirmar e Importar a la Tienda
+            {{ completed ? 'Continuar con los pendientes' : 'Confirmar e importar a la tienda' }}
           }
         </button>
       }
