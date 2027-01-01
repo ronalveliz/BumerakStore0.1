@@ -71,6 +71,22 @@ public class ProductService {
         return productMapper.toResponse(saveNewProduct(request, store, finalImageUrl));
     }
 
+    @Transactional
+    public ProductResponse addMissingPhoto(Long id, Long storeId, String name, MultipartFile file) {
+        accessService.assertCanManageStore(storeId);
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado"));
+        if (!storeId.equals(product.getStore().getId()) || !name.equals(product.getName())) {
+            throw new BusinessException("El producto ha cambiado. Vuelve a cargar la tienda.");
+        }
+        if (product.getImageUrl() != null && !product.getImageUrl().isBlank()) {
+            throw new BusinessException("El producto ya tiene foto. Vuelve a cargar la tienda.");
+        }
+        if (file.isEmpty()) throw new BusinessException("Falta la imagen.");
+        product.setImageUrl("/files/" + fileService.store(file));
+        return productMapper.toResponse(productRepository.saveAndFlush(product));
+    }
+
     private Store validateProductStore(ProductRequest request) {
         if (request == null) {
             throw new BusinessException("Faltan los datos del producto.");

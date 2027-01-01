@@ -1,3 +1,4 @@
+import type { Product } from '../../services/product';
 import { apiBase } from '../../api-environment';
 import { Component, inject, ChangeDetectorRef, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
@@ -31,6 +32,38 @@ export class ImportProductsComponent implements OnInit {
   completed = 0;
   zipError = '';
   uploadError = '';
+
+  repair = false;
+  existingIds: number[] = [];
+  savedPhotos = 0;
+
+  resetMode(repair: boolean) {
+    this.clearPhotos();
+    this.previewData = [];
+    this.existingIds = [];
+    this.completed = this.savedPhotos = 0;
+    this.fileError = '';
+    this.repair = repair;
+  }
+
+  async loadMissing() {
+    if (!this.selectedStoreId || this.reading || this.isProcessing) return;
+    this.resetMode(true);
+    this.reading = true;
+    const storeId = this.selectedStoreId;
+    try {
+      const products = await firstValueFrom(this.http.get<Product[]>(`${apiBase}/products/store/${storeId}`));
+      const rows = products.filter(x => x.storeId === storeId && !x.imageUrl?.trim());
+      this.existingIds = rows.map(x => x.id);
+      this.previewData = rows.map(x => ({name:x.name, description:x.description ?? '', precio:x.precio, stock:x.stock, imageUrl:''}));
+      if (!rows.length) this.fileError = 'Esta tienda no tiene productos sin foto.';
+    } catch {
+      this.fileError = 'No se pudieron consultar los productos de la tienda.';
+    } finally {
+      this.reading = false;
+      if (!this.destroyed) this.cdr.detectChanges();
+    }
+  }
 
   get matched() {
     return this.choices.filter(Boolean).length;
@@ -81,18 +114,36 @@ export class ImportProductsComponent implements OnInit {
       while (this.completed < this.previewData.length) {
         const row = this.previewData[this.completed];
         const photo = this.photos.find(p => p.name === this.choices[this.completed]);
+        if (this.repair && !photo) {
+          this.completed++;
+          continue;
+        }
         const form = new FormData();
         form.append('name', row.name);
+        if (!this.repair) {
         form.append('description', row.description);
         form.append('precio', String(row.precio));
         form.append('stock', String(row.stock));
+        }
         form.append('storeId', String(storeId));
         if (photo) form.append('file', photo.file);
         else if (row.imageUrl) form.append('imageUrl', row.imageUrl);
-        await firstValueFrom(this.http.post(`${apiBase}/products/upload`, form, {headers}));
+        if (this.repair) {
+          const id = this.existingIds[this.completed];
+          const updated = await firstValueFrom(this.http.post<Product>(`${apiBase}/products/${id}/missing-photo`, form, {headers}));
+          if (updated.id !== id || !updated.imageUrl) throw Error('Foto sin confirmar');
+          this.savedPhotos++;
+        } else {
+          await firstValueFrom(this.http.post(`${apiBase}/products/upload`, form, {headers}));
+        }
         if (this.destroyed) return;
         this.completed++;
         if (!this.destroyed) this.cdr.detectChanges();
+      }
+      if (this.repair) {
+        alert('Fotos guardadas: ' + this.savedPhotos + '. Sin asignar: ' + (this.completed - this.savedPhotos));
+        this.router.navigate(['/store',storeId]);
+        return;
       }
       alert('Se importaron ' + this.completed + ' productos.');
       this.router.navigate(['/profile']);
@@ -175,6 +226,9 @@ export class ImportProductsComponent implements OnInit {
       return;
     }
     
+    if (this.repair && (!this.photos.length || !this.matched || this.existingIds.length !== this.previewData.length)) return;
+    if (!this.repair && !this.matched && this.previewData.every(row => !row.imageUrl)
+        && !confirm('Los productos se crearán sin imágenes. Si ya existen, cancela y usa «Completar fotos de productos existentes». ¿Crear productos sin fotos?')) return;
     this.isProcessing = true;
     const token = localStorage.getItem('token');
     

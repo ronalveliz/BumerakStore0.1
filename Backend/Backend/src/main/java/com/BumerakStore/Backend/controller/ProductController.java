@@ -66,6 +66,13 @@ public class ProductController {
                 .body(productService.createProductWithImage(request, file, imageUrl));
     }
 
+    @PostMapping(value = "/{id}/missing-photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('ADMIN')")
+    public ProductResponse addMissingPhoto(@PathVariable Long id, @RequestParam("storeId") Long storeId,
+            @RequestParam("name") String name, @RequestParam("file") MultipartFile file) {
+        return productService.addMissingPhoto(id, storeId, name, file);
+    }
+
     //importar un excel con los productos
     @PostMapping("/bulk")
     @PreAuthorize("hasRole('ADMIN')")

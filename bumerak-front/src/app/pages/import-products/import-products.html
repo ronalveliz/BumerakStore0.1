@@ -13,7 +13,7 @@
       </div>
       <div class="mb-4 p-3 bg-light border rounded">
         <label class="form-label fw-bold">1. Selecciona la tienda de destino</label>
-        <select class="form-select" [(ngModel)]="selectedStoreId" [disabled]="isProcessing || completed > 0">
+        <select class="form-select" [(ngModel)]="selectedStoreId" (ngModelChange)="resetMode(false)" [disabled]="reading || isProcessing || completed > 0">
           <option [ngValue]="null" disabled>Elige una tienda</option>
           @for (store of stores; track store.id) {
             <option [ngValue]="store.id">
@@ -27,6 +27,15 @@
       </div>
 
       <div class="mb-3">
+        <button type="button" class="btn btn-outline-primary" [disabled]="!selectedStoreId || reading || isProcessing"
+          (click)="loadMissing()">Completar fotos de productos existentes</button>
+        @if (repair) {
+          <button type="button" class="btn btn-link" [disabled]="reading || isProcessing" (click)="resetMode(false)">Volver al Excel</button>
+          <p class="alert alert-info mt-2">Solo se actualizarán las fotos que falten. Adjunta el ZIP y revisa las coincidencias. Las filas sin imagen se omitirán.</p>
+        }
+      </div>
+      @if (!repair) {
+      <div class="mb-3">
         <label class="form-label fw-bold">2. Selecciona el archivo Excel (.xlsx)</label>
         <input
           type="file"
@@ -37,11 +46,12 @@
         />
       </div>
 
+      }
       @if (fileError) { <div role="alert" class="alert alert-danger">{{ fileError }}</div> }
       @if (reading) { <p role="status">Leyendo archivo…</p> }
       @if (previewData.length > 0) {
         <div class="mb-3">
-          <label for="zip" class="form-label fw-bold">3. Añade fotos en ZIP (opcional)</label>
+          <label for="zip" class="form-label fw-bold">{{ repair ? '2. Selecciona el ZIP de imágenes' : '3. Añade fotos en ZIP (opcional)' }}</label>
           <input #zip id="zip" class="form-control" type="file" accept=".zip" (change)="onZip($event)"
             [disabled]="reading || isProcessing || completed > 0" />
           <small>JPG o PNG con el nombre del producto, o un ZIP con Indice.txt como el de Lizzy Store.
@@ -85,7 +95,7 @@
                           <option [value]="photo.name">{{ photo.name }}</option>
                         }
                       </select>
-                      @if ($index < completed) { <span class="text-success">Importado</span> }
+                      @if ($index < completed) { <span class="text-success">{{ repair && !choices[$index] ? 'Omitido' : 'Guardado' }}</span> }
                     } @else { {{ prod.imageUrl ? 'Con enlace' : 'Sin enlace' }} }
                   </td>
                 </tr>
@@ -96,18 +106,18 @@
 
         @if (uploadError) { <p role="alert" class="alert alert-danger">{{ uploadError }}</p> }
         @if (photos.length && (completed || isProcessing)) {
-          <p role="status">Guardados {{ completed }} de {{ previewData.length }}. Mantén abierta esta página.</p>
+          <p role="status">Procesados {{ completed }} de {{ previewData.length }}. Mantén abierta esta página.</p>
         }
-        <p>Revisa las existencias antes de confirmar. Repetir la importación puede duplicar productos.</p>
+        @if (!repair) { <p>Revisa las existencias antes de confirmar. Repetir la importación puede duplicar productos.</p> }
         <button
           class="btn btn-success w-100 mt-3"
           (click)="importProducts()"
-          [disabled]="isProcessing || reading || !!zipError || !selectedStoreId || completed === previewData.length"
+          [disabled]="isProcessing || reading || !!zipError || (repair && !matched) || !selectedStoreId || completed === previewData.length"
         >
           @if (isProcessing) {
             <span class="spinner-border spinner-border-sm me-2"></span> Importando...
           } @else {
-            {{ completed ? 'Continuar con los pendientes' : 'Confirmar e importar a la tienda' }}
+            {{ completed ? 'Continuar con los pendientes' : repair ? 'Guardar solo las fotos asignadas' : 'Confirmar e importar a la tienda' }}
           }
         </button>
       }
